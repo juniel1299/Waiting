@@ -2096,3 +2096,43 @@ select {
 .role-table td {
   text-align: center;
 }
+
+/* 첫 화면: 가입 뒤 쓸 수 있는 기능 소개 (데모 흐름 카드와 같은 상자, 넓으면 두 칸) */
+.home-features {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.home-features h2 {
+  font-size: 1.05rem;
+}
+
+.feature-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-2);
+  word-break: keep-all;
+}
+
+.feature-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.feature-list li span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* 첫 화면 소개 문장도 어절 단위로 줄바꿈 */
+.home > p {
+  word-break: keep-all;
+}

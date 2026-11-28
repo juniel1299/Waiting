@@ -37,6 +37,20 @@ for (const vp of VIEWPORTS) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
 
+    test("소개는 예약만이 아니라 모임·게시판·채팅·사진첩까지 알려 주고, 데모로 해 볼 수 있는 범위를 밝힌다", async ({ page }) => {
+      await page.goto("/");
+      await expect(page.locator("main > p").first()).toContainText("모임");
+      const features = page.getByRole("region", { name: "가입하면 함께 쓸 수 있어요" });
+      await expect(features.getByRole("listitem").locator("strong")).toHaveText(["회차 예약", "모임", "모임 채팅·사진첩", "게시판·알림", "프로필·즐겨찾기"]);
+      await expect(features).toContainText("체험 중에는 모임·게시판을 보기만 할 수 있어요");
+      // 데모 버튼·시연 보기가 먼저, 기능 소개는 그 아래·로그인 줄 위
+      const tour = page.getByRole("link", { name: /시연 보기/ });
+      const login = page.getByRole("link", { name: "로그인" });
+      expect(await top(page, features)).toBeGreaterThan(await top(page, tour));
+      expect(await top(page, features)).toBeLessThan(await top(page, login));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    });
+
     test("3단계 카드 제목이 중간에 끊기지 않는다 (넓으면 가로, 좁으면 세로)", async ({ page }) => {
       await page.goto("/");
       const titles = page.getByRole("list", { name: "체험 흐름" }).locator("li strong");
