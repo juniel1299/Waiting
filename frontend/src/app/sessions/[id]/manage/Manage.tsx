@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { AuthGate } from "@/components/AuthGate";
+import { HistoryPanel } from "@/components/ReservationHistory";
 import { api, errorMessage, formatSeoul, STATUS_LABEL, type RosterEntry, type StudySession } from "@/lib/api";
 
 /** 회차 관리: 생성자는 명단·정원·삭제, 운영자는 명단·삭제. 권한은 서버가 정하고(다른 회원은 403) 화면은 응답을 따른다. */
@@ -43,6 +44,8 @@ function RosterTable({ sessionId }: { sessionId: string }) {
   }, [fetchRoster]);
 
   const entries = data?.entries ?? null;
+  // 명단에서 변경 이력을 펼친 신청 (한 번에 하나)
+  const [openHistory, setOpenHistory] = useState<number | null>(null);
 
   return (
     <>
@@ -97,19 +100,47 @@ function RosterTable({ sessionId }: { sessionId: string }) {
                       <th scope="col">이름</th>
                       <th scope="col">아이디</th>
                       <th scope="col">예약 시각</th>
+                      <th scope="col">변경 이력</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {entries.map((e) => (
-                      <tr key={e.reservationId}>
-                        <td>{e.displayName}</td>
-                        <td>{e.loginId}</td>
-                        <td>{formatSeoul(e.reservedAt)}</td>
-                      </tr>
-                    ))}
+                    {entries.map((e) => {
+                      const open = openHistory === e.reservationId;
+                      return (
+                        <tr key={e.reservationId}>
+                          <td>{e.displayName}</td>
+                          <td>{e.loginId}</td>
+                          <td>{formatSeoul(e.reservedAt)}</td>
+                          <td>
+                            <button
+                              type="button"
+                              className="secondary"
+                              aria-expanded={open}
+                              aria-controls={open ? "roster-history" : undefined}
+                              aria-label={`${e.displayName} 변경 이력`}
+                              onClick={() => setOpenHistory(open ? null : e.reservationId)}
+                            >
+                              {open ? "닫기" : "보기"}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
+            )}
+            {/* 이력은 가로로 밀리는 표 밖에 둔다(좁은 화면에서 잘리지 않게). 한 번에 한 신청 */}
+            {entries.map((e) =>
+              openHistory === e.reservationId ? (
+                <HistoryPanel
+                  key={e.reservationId}
+                  id="roster-history"
+                  path={`/api/sessions/${sessionId}/reservations/${e.reservationId}/history`}
+                  label={e.displayName}
+                  view="manager"
+                />
+              ) : null,
             )}
             <p className="meta">
               대기 {data.session.waitingCount}명은 신청 순서대로 자리가 나면 자동으로 확정돼요.

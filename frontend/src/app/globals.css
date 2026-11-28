@@ -2136,3 +2136,58 @@ select {
 .home > p {
   word-break: keep-all;
 }
+
+/* 예약 변경 이력: 시간 + 사유 한 줄씩, 좁으면 시간 아래로 */
+.history-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.history-panel {
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+
+.history-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.history-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  word-break: keep-all;
+}
+
+.history-list time {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  min-width: 7.5em;
+}
+
+.history-row td {
+  white-space: normal;
+}
+
+.cancelled-reservations {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.cancelled-reservations .cards {
+  align-self: stretch;
+}
