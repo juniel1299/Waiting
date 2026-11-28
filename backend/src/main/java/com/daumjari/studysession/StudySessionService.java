@@ -18,6 +18,9 @@ import com.daumjari.usage.UsageCounter;
 import com.daumjari.common.ApiException;
 import com.daumjari.demo.DemoTrials;
 import com.daumjari.common.ErrorCode;
+import com.daumjari.reservation.HistoryReason;
+import com.daumjari.reservation.ReservationHistoryQuery;
+import com.daumjari.reservation.ReservationHistoryQuery.HistoryView;
 import com.daumjari.reservation.Reservation;
 import com.daumjari.reservation.ReservationRepository;
 import com.daumjari.reservation.ReservationRepository.SessionCount;
@@ -52,9 +55,12 @@ public class StudySessionService {
 
 	private final StudySessionSearchQuery searchQuery;
 
+	private final ReservationHistoryQuery historyQuery;
+
 	public StudySessionService(StudySessionRepository sessions, ReservationRepository reservations,
 			WaitlistPromoter promoter, AccountRepository accounts, DemoTrials demoTrials, UsageCounter usage,
-			Clock clock, StudySessionSearchQuery searchQuery) {
+			Clock clock, StudySessionSearchQuery searchQuery, ReservationHistoryQuery historyQuery) {
+		this.historyQuery = historyQuery;
 		this.searchQuery = searchQuery;
 		this.usage = usage;
 		this.sessions = sessions;
@@ -221,11 +227,28 @@ public class StudySessionService {
 		}
 		session.changeCapacity(capacity);
 		int promoted = 0;
-		while (confirmed + promoted < capacity && promoter.promoteNext(sessionId).isPresent()) {
+		while (confirmed + promoted < capacity
+				&& promoter.promoteNext(sessionId, HistoryReason.PROMOTED_BY_CAPACITY, user.id(), now).isPresent()) {
 			promoted++;
 		}
 		return new CapacityChangeResponse(toResponse(session, confirmed + promoted,
 				countOf(sessionId, ReservationStatus.WAITING), null, now, user), promoted);
+	}
+
+	/**
+	 * 회차 관리 화면의 신청별 변경 이력. 명단과 같은 권한(생성자·운영자)이고 데모 회차는 드러내지 않는다.
+	 * 그 회차의 신청이 아니면 404. 처리자 계정 식별자는 응답에 없다.
+	 */
+	public HistoryView reservationHistory(Long sessionId, Long reservationId, SessionUser user) {
+		StudySession session = findSession(sessionId);
+		if (session.isDemo()) {
+			throw new ApiException(ErrorCode.SESSION_NOT_FOUND);
+		}
+		if (!canDelete(session, user)) {
+			throw new ApiException(ErrorCode.NOT_SESSION_OWNER);
+		}
+		return historyQuery.ofSession(sessionId, reservationId)
+			.orElseThrow(() -> new ApiException(ErrorCode.RESERVATION_NOT_FOUND));
 	}
 
 	public List<RosterEntry> roster(Long sessionId, SessionUser user) {

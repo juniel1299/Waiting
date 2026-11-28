@@ -120,7 +120,7 @@ public class AccountModerationService {
 			throw new ApiException(ErrorCode.ACCOUNT_STATE_CONFLICT);
 		}
 		Instant now = Instant.now(clock);
-		Release release = reservations.releaseAllOf(targetId, now);
+		Release release = reservations.releaseAllOf(targetId, operator.id(), now);
 		favorites.forgetAccount(targetId);
 		socialAccounts.forgetAccount(targetId);
 		// 본인 회차 삭제(deleteRowById)가 영속성 컨텍스트를 비워 target 이 분리되므로 다시 읽어 익명화한다 (행 잠금은 유지됨)

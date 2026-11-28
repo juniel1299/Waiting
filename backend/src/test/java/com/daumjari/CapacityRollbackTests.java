@@ -2,6 +2,7 @@ package com.daumjari;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.reset;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -69,7 +70,7 @@ class CapacityRollbackTests extends ApiTestSupport {
 				throw new IllegalStateException("두 번째 승격 실패 주입");
 			}
 			return promoted;
-		}).when(spyBehindProxy()).promoteNext(anyLong());
+		}).when(spyBehindProxy()).promoteNext(anyLong(), any(), any(), any());
 
 		// 예상하지 못한 오류는 에러 로그에 남고 500 INTERNAL_ERROR 로 응답한다(확장 3단계)
 		mockMvc.perform(withXsrf(patch("/api/operator/sessions/{id}/capacity", session.getId()), operator)
@@ -81,11 +82,18 @@ class CapacityRollbackTests extends ApiTestSupport {
 		assertThat(calls.get()).isEqualTo(2);
 		assertThat(capacityOf(session)).isEqualTo(1);
 		assertThat(statuses(waiters)).containsExactly("WAITING", "WAITING", "WAITING");
+		// 첫 승격의 이력도 함께 롤백된다: 대기 신청 이력만 남음
+		for (Long waiter : waiters) {
+			assertThat(history(waiter)).containsExactly("WAITLISTED");
+		}
 
 		reset(spyBehindProxy());
 		changeCapacity(operator, session, 4);
 		assertThat(capacityOf(session)).isEqualTo(4);
 		assertThat(statuses(waiters)).containsExactly("CONFIRMED", "CONFIRMED", "CONFIRMED");
+		for (Long waiter : waiters) {
+			assertThat(history(waiter)).containsExactly("WAITLISTED", "PROMOTED_BY_CAPACITY");
+		}
 	}
 
 	private void changeCapacity(MockHttpSession operator, StudySession session, int capacity) throws Exception {
@@ -126,6 +134,12 @@ class CapacityRollbackTests extends ApiTestSupport {
 	/** 스파이는 트랜잭션 프록시 안쪽에 있다. 스텁은 프록시(MANDATORY 검사)를 거치지 않고 등록한다. */
 	private WaitlistPromoter spyBehindProxy() {
 		return AopTestUtils.getUltimateTargetObject(promoter);
+	}
+
+
+	private List<String> history(Long reservationId) {
+		return jdbc.queryForList("select reason from reservation_history where reservation_id = ? order by id",
+				String.class, reservationId);
 	}
 
 }

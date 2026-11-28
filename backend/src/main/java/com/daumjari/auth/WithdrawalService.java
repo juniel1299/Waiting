@@ -74,7 +74,7 @@ public class WithdrawalService {
 				throw new ApiException(ErrorCode.PASSWORD_MISMATCH);
 			}
 			Instant now = Instant.now(clock);
-			reservations.releaseAllOf(account.getId(), now);
+			reservations.releaseAllOf(account.getId(), account.getId(), now);
 			notifier.forgetRecipient(account.getId());
 			clubs.forgetAccount(account.getId());
 			favorites.forgetAccount(account.getId());

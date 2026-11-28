@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.daumjari.auth.SessionUser;
 import com.daumjari.reservation.ReservationDtos.ReservationResponse;
 import com.daumjari.reservation.ReservationDtos.ReserveResult;
+import com.daumjari.reservation.ReservationHistoryQuery.HistoryView;
 
 /** 참가자 전용 (SecurityConfig). 대상 계정은 항상 세션 사용자다. */
 @RestController
@@ -20,8 +21,11 @@ public class ReservationController {
 
 	private final ReservationService service;
 
-	public ReservationController(ReservationService service) {
+	private final ReservationHistoryQuery history;
+
+	public ReservationController(ReservationService service, ReservationHistoryQuery history) {
 		this.service = service;
+		this.history = history;
 	}
 
 	/** 새로 확정하면 201, 이미 활성 신청이 있으면 그 신청을 200 으로 돌려준다. */
@@ -46,6 +50,13 @@ public class ReservationController {
 	@PostMapping("/api/reservations/{reservationId}/cancel")
 	public ReservationResponse cancel(@PathVariable Long reservationId, @AuthenticationPrincipal SessionUser user) {
 		return service.cancel(reservationId, user.id());
+	}
+
+	/** 내 신청의 변경 이력. 남의 신청은 존재를 드러내지 않고 404. */
+	@GetMapping("/api/reservations/{reservationId}/history")
+	public HistoryView history(@PathVariable Long reservationId, @AuthenticationPrincipal SessionUser user) {
+		return history.ofOwn(reservationId, user.id())
+			.orElseThrow(() -> new com.daumjari.common.ApiException(com.daumjari.common.ErrorCode.RESERVATION_NOT_FOUND));
 	}
 
 	@GetMapping("/api/me/reservations")
