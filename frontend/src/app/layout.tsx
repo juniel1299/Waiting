@@ -9,7 +9,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "다음자리",
-  description: "오프라인 개발 스터디 회차 예약·취소 대기 서비스",
+  description: "스터디 회차 예약·대기 자동 확정과 모임 활동(게시판·채팅·사진첩)을 한곳에서",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
