@@ -36,3 +36,32 @@ where s.starts_at > now()
 group by s.id, s.capacity
 having count(*) filter (where r.status = 'WAITING') > 0
    and count(*) filter (where r.status = 'CONFIRMED') < s.capacity;
+
+-- 예약 변경 이력(V22) 이후 신청만 대상. 이력은 회차 행 잠금 아래에서 쓰이므로 id 순서 = 처리 순서다(occurred_at 아님).
+
+\echo '⑤ 이력과 현재 상태 불일치: 이력이 있는 신청의 마지막 이력 상태 <> 현재 상태'
+select r.id as reservation_id, r.status, last.to_status as last_history_status
+from reservation r
+join lateral (select to_status from reservation_history h where h.reservation_id = r.id order by h.id desc limit 1) last on true
+where last.to_status <> r.status;
+
+\echo '⑥ 승격 순서 위반: 대기 중이던 신청보다 늦게 대기한 신청이 먼저 승격'
+select a.reservation_id as promoted_first, b.reservation_id as waited_earlier
+from reservation_history a
+join reservation ra on ra.id = a.reservation_id
+join reservation_history bw on bw.reason = 'WAITLISTED' and bw.id < a.id
+join reservation rb on rb.id = bw.reservation_id and rb.study_session_id = ra.study_session_id and rb.id < ra.id
+join reservation_history b on b.reservation_id = rb.id
+where a.reason like 'PROMOTED%'
+  and not exists (select 1 from reservation_history e where e.reservation_id = rb.id and e.from_status = 'WAITING' and e.id < a.id)
+group by a.reservation_id, b.reservation_id;
+
+\echo '⑦ 대기를 건너뛴 직접 확정: 대기자가 남아 있는 동안 기록된 직접 예약 확정(RESERVED)'
+-- ③ 은 "대기를 건너뛴 직접 확정"과 "늦은 승격"을 구분하지 못했다. 이력은 사유가 있으므로 직접 확정만 골라 본다.
+select r.reservation_id as reserved_id, w.reservation_id as waiting_id
+from reservation_history r
+join reservation rr on rr.id = r.reservation_id
+join reservation_history w on w.reason = 'WAITLISTED' and w.id < r.id
+join reservation rw on rw.id = w.reservation_id and rw.study_session_id = rr.study_session_id
+where r.reason = 'RESERVED'
+  and not exists (select 1 from reservation_history e where e.reservation_id = w.reservation_id and e.from_status = 'WAITING' and e.id < r.id);
