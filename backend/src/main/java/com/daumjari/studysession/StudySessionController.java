@@ -84,6 +84,13 @@ public class StudySessionController {
 		return service.roster(sessionId, user);
 	}
 
+	/** 명단 관리 권한(생성자·운영자)이 있는 회차의 신청별 변경 이력. */
+	@GetMapping("/api/sessions/{sessionId}/reservations/{reservationId}/history")
+	public com.daumjari.reservation.ReservationHistoryQuery.HistoryView reservationHistory(@PathVariable Long sessionId,
+			@PathVariable Long reservationId, @AuthenticationPrincipal SessionUser user) {
+		return service.reservationHistory(sessionId, reservationId, user);
+	}
+
 	@DeleteMapping("/api/sessions/{sessionId}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void delete(@PathVariable Long sessionId, @AuthenticationPrincipal SessionUser user) {
