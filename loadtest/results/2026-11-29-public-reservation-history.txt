@@ -1,0 +1,24 @@
+# 예약 변경 이력 공개 검증 (PR #73 배포 뒤)
+배포: main 36af619c (PR #73), Render 배포 2026-11-28 23:45 UTC 성공(V22 적용), Vercel Production 배포.
+
+## 비밀번호 없는 점검: node loadtest/public-reservation-history-open-check.mjs (2026-11-29 00:25 UTC, 직접 실행)
+시작 2026-11-29T00:25:32.789Z https://waiting-mauve.vercel.app
+성공 | 비회원 이력 조회 401 | 401, 401
+성공 | 데모 시작 | 201
+성공 | 체험 회차 대기 신청 | 201 WAITING
+성공 | 샘플 참가자 취소 | 200
+성공 | 새 백엔드(V22): 내 신청 이력 = 대기 신청 → 취소 자리 배정으로 확정 | 200 WAITLISTED → PROMOTED_AFTER_CANCEL
+성공 | 이력 응답에 처리자·계정 식별자 없음 | 330자
+성공 | 다른 사람(샘플 참가자) 신청 이력 404 | 404 RESERVATION_NOT_FOUND
+성공 | 데모 회차는 관리 경로로 드러나지 않음 404 | 404 SESSION_NOT_FOUND
+결과: 성공 8 / 실패 0
+
+## 공개 화면 (데모 체험, 직접 실행)
+성공 | Chromium 375 | 내 신청 변경 이력: 대기 신청 → 취소 자리 배정으로 예약 확정 | 가로 넘침 0
+성공 | WebKit iPhone 17 Pro 에뮬레이션 | 같은 결과 | 가로 넘침 0
+데이터: 데모 체험 3회(만료 30분 뒤 서버가 신청·이력과 함께 삭제).
+
+## 전용 가입 계정 점검: node loadtest/public-reservation-history-check.mjs (사용자 실행, 2026-11-29 00:19 UTC 무렵, 태그 11290019)
+- 스크립트 출력 전문은 받지 않았다(사용자가 Neon SQL 결과만 알림).
+- 점검 회차 id 98, 계정 qa_rh{o,p1,p2,p3}11290019.
+- Neon SQL(사용자 실행, 00:24 UTC 보고): history_left 0 | qa_accounts_left 0 → 회차 삭제로 신청·이력이 함께 지워지고 네 계정 모두 탈퇴됨.
