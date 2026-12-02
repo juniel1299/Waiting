@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AuthGate } from "@/components/AuthGate";
+import { HistoryToggle } from "@/components/ReservationHistory";
 import { api, errorMessage, formatSeoul, type Reservation } from "@/lib/api";
 import { useVisiblePolling } from "@/lib/useVisiblePolling";
 import { describeChange, HIGHLIGHT_MS } from "@/lib/reservationChange";
@@ -15,6 +16,8 @@ export default function MyReservationsPage() {
     </AuthGate>
   );
 }
+
+const CANCELLED_PAGE = 20;
 
 function statusLabel(r: Reservation): string {
   return r.status === "WAITING" ? `대기 ${r.waitingPosition}번` : "예약 확정";
@@ -88,6 +91,13 @@ function MyReservations() {
   const active = items
     ?.filter((r) => r.status !== "CANCELLED")
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id - b.id);
+  // 취소한 신청도 변경 이력을 찾아볼 수 있게: 최근 취소 순
+  const cancelled = items
+    ?.filter((r) => r.status === "CANCELLED")
+    .sort((a, b) => (b.cancelledAt ?? b.createdAt).localeCompare(a.cancelledAt ?? a.createdAt) || b.id - a.id);
+  const [showCancelled, setShowCancelled] = useState(false);
+  // 취소 신청이 많아도 화면이 끝없이 길어지지 않게 최근 것부터 나눠 보여 준다
+  const [cancelledShown, setCancelledShown] = useState(CANCELLED_PAGE);
 
   return (
     <>
@@ -129,9 +139,51 @@ function MyReservations() {
                   {verifying || error ? "확인 중…" : statusLabel(r)}
                 </span>
               </span>
+              <div className="card-actions">
+                <HistoryToggle path={`/api/reservations/${r.id}/history`} label={r.sessionTitle} />
+              </div>
             </li>
           ))}
         </ul>
+      )}
+      {cancelled && cancelled.length > 0 && (
+        <section aria-labelledby="cancelled-title" className="cancelled-reservations">
+          <h2 id="cancelled-title">취소한 신청</h2>
+          <button
+            type="button"
+            className="secondary"
+            aria-expanded={showCancelled}
+            aria-controls={showCancelled ? "cancelled-list" : undefined}
+            onClick={() => setShowCancelled((v) => !v)}
+          >
+            취소한 신청 {cancelled.length}개 {showCancelled ? "접기" : "보기"}
+          </button>
+          {showCancelled && (
+            <ul id="cancelled-list" className="cards">
+              {cancelled.slice(0, cancelledShown).map((r) => (
+                <li key={r.id} className="card">
+                  <Link href={`/sessions/${r.sessionId}`} className="title">
+                    {r.sessionTitle}
+                  </Link>
+                  <span className="meta">
+                    {formatSeoul(r.startsAt)} · {r.location}
+                  </span>
+                  <span>
+                    <span className="badge">취소됨{r.cancelledAt ? ` · ${formatSeoul(r.cancelledAt)}` : ""}</span>
+                  </span>
+                  <div className="card-actions">
+                    <HistoryToggle path={`/api/reservations/${r.id}/history`} label={r.sessionTitle} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {showCancelled && cancelled.length > cancelledShown && (
+            <button type="button" className="secondary" onClick={() => setCancelledShown((n) => n + CANCELLED_PAGE)}>
+              취소한 신청 더 보기 ({cancelled.length - cancelledShown}개 남음)
+            </button>
+          )}
+        </section>
       )}
       {connectionLost && <p className="meta">연결이 끊겼어요. 다시 연결되면 바로 최신 상태로 바꿀게요.</p>}
     </>

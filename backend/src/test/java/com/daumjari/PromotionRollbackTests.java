@@ -3,6 +3,7 @@ package com.daumjari;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.reset;
 
@@ -71,7 +72,7 @@ class PromotionRollbackTests {
 		doAnswer(invocation -> {
 			invocation.callRealMethod();
 			throw new IllegalStateException("승격 저장 실패 주입");
-		}).when(spyBehindProxy()).promoteNext(anyLong());
+		}).when(spyBehindProxy()).promoteNext(anyLong(), any(), any(), any());
 
 		assertThatThrownBy(() -> service.cancel(confirmedId, canceller.getId()))
 			.isInstanceOf(IllegalStateException.class)
@@ -81,12 +82,22 @@ class PromotionRollbackTests {
 		assertThat(row(waitingId)).containsEntry("status", "WAITING");
 		// 승격 알림은 승격과 같은 트랜잭션: 롤백되면 알림도 없다
 		assertThat(promotedNotifications(waitingId)).isZero();
+		// 변경 이력도 같은 트랜잭션: 취소·승격 이력이 함께 사라진다
+		assertThat(history(confirmedId)).containsExactly("RESERVED");
+		assertThat(history(waitingId)).containsExactly("WAITLISTED");
 
 		reset(spyBehindProxy());
 		service.cancel(confirmedId, canceller.getId());
 		assertThat(row(confirmedId)).containsEntry("status", "CANCELLED");
 		assertThat(row(waitingId)).containsEntry("status", "CONFIRMED");
 		assertThat(promotedNotifications(waitingId)).isEqualTo(1L);
+		assertThat(history(confirmedId)).containsExactly("RESERVED", "CANCELLED_BY_SELF");
+		assertThat(history(waitingId)).containsExactly("WAITLISTED", "PROMOTED_AFTER_CANCEL");
+	}
+
+	private java.util.List<String> history(Long reservationId) {
+		return jdbc.queryForList("select reason from reservation_history where reservation_id = ? order by id",
+				String.class, reservationId);
 	}
 
 	private long promotedNotifications(Long reservationId) {
@@ -96,7 +107,7 @@ class PromotionRollbackTests {
 
 	@Test
 	void promoterRefusesToRunOutsideTheCancellingTransaction() {
-		assertThatThrownBy(() -> promoter.promoteNext(1L)).isInstanceOf(IllegalTransactionStateException.class);
+		assertThatThrownBy(() -> promoter.promoteNext(1L, com.daumjari.reservation.HistoryReason.PROMOTED_AFTER_CANCEL, null, Instant.now())).isInstanceOf(IllegalTransactionStateException.class);
 	}
 
 	/** 스파이는 트랜잭션 프록시 안쪽에 있다. 스텁은 프록시(MANDATORY 검사)를 거치지 않고 등록한다. */

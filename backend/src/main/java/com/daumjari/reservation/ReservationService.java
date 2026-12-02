@@ -37,6 +37,8 @@ public class ReservationService {
 
 	private final UsageCounter usage;
 
+	private final ReservationHistoryRecorder history;
+
 	private final Clock clock;
 
 	/** 탈퇴 정리 결과: 취소한 신청 수, 함께 삭제한 본인 회차 수 (운영 조치 기록용). */
@@ -44,8 +46,10 @@ public class ReservationService {
 	}
 
 	public ReservationService(ReservationRepository reservations, StudySessionRepository sessions,
-			AccountRepository accounts, WaitlistPromoter promoter, UsageCounter usage, Clock clock) {
+			AccountRepository accounts, WaitlistPromoter promoter, UsageCounter usage, ReservationHistoryRecorder history,
+			Clock clock) {
 		this.usage = usage;
+		this.history = history;
 		this.reservations = reservations;
 		this.sessions = sessions;
 		this.accounts = accounts;
@@ -70,6 +74,7 @@ public class ReservationService {
 		Reservation saved = reservations
 			.save(Reservation.confirm(session, account, now));
 		usage.increment(Metric.RESERVATION_CONFIRMED, session.isDemo());
+		history.record(saved.getId(), null, ReservationStatus.CONFIRMED, HistoryReason.RESERVED, accountId, now);
 		return new ReserveResult(toResponse(saved), true);
 	}
 
@@ -90,6 +95,7 @@ public class ReservationService {
 		Reservation saved = reservations
 			.save(Reservation.waitlist(session, account, now));
 		usage.increment(Metric.WAITLIST_JOINED, session.isDemo());
+		history.record(saved.getId(), null, ReservationStatus.WAITING, HistoryReason.WAITLISTED, accountId, now);
 		return new ReserveResult(toResponse(saved), true);
 	}
 
@@ -102,14 +108,17 @@ public class ReservationService {
 		StudySession session = lockOpenSession(sessionId, now);
 		Reservation reservation = reservations.findByIdAndAccountIdForUpdate(reservationId, accountId)
 			.orElseThrow(() -> new ApiException(ErrorCode.RESERVATION_NOT_FOUND));
-		boolean freesASeat = reservation.getStatus() == ReservationStatus.CONFIRMED;
+		ReservationStatus before = reservation.getStatus();
+		boolean freesASeat = before == ReservationStatus.CONFIRMED;
 		if (reservation.isActive()) {
 			usage.increment(Metric.RESERVATION_CANCELLED, session.isDemo());
+			// 상태가 실제로 바뀔 때만 이력 (반복 취소는 아무것도 남기지 않는다)
+			history.record(reservationId, before, ReservationStatus.CANCELLED, HistoryReason.CANCELLED_BY_SELF, accountId, now);
 		}
 		reservation.cancel(now);
 		if (freesASeat) {
-			// 같은 트랜잭션·같은 회차 잠금 아래에서 승격한다. 실패하면 이 취소도 롤백된다.
-			promoter.promoteNext(sessionId);
+			// 같은 트랜잭션·같은 회차 잠금 아래에서 승격한다. 실패하면 이 취소(와 이력)도 롤백된다.
+			promoter.promoteNext(sessionId, HistoryReason.PROMOTED_AFTER_CANCEL, accountId, now);
 		}
 		return toResponse(reservation);
 	}
@@ -119,8 +128,9 @@ public class ReservationService {
 	 * 회차를 id 순으로 하나씩 잠근 뒤: 시작 전 확정은 취소하고 기존 승격 로직으로 대기자를 확정, 대기는 모두 취소,
 	 * 시작된 회차의 확정은 참가 기록으로 남긴다.
 	 */
+	/** @param actorAccountId 탈퇴를 처리하는 계정(본인 탈퇴면 본인, 강제탈퇴면 운영자). 이력의 내부 처리자 기록용. */
 	@Transactional(propagation = Propagation.MANDATORY)
-	public Release releaseAllOf(Long accountId, Instant now) {
+	public Release releaseAllOf(Long accountId, Long actorAccountId, Instant now) {
 		int cancelled = 0;
 		int deleted = 0;
 		// 본인이 만든 회차는 신청째 삭제하고(승격 없음), 다른 회차의 신청은 정리한다. 회차 id 순으로 하나씩 잠가 교착을 막는다.
@@ -146,10 +156,12 @@ public class ReservationService {
 				continue;
 			}
 			usage.increment(Metric.RESERVATION_CANCELLED, session.isDemo());
+			history.record(reservation.getId(), reservation.getStatus(), ReservationStatus.CANCELLED,
+					HistoryReason.CANCELLED_BY_WITHDRAWAL, actorAccountId, now);
 			reservation.cancel(now);
 			cancelled++;
 			if (confirmed) {
-				promoter.promoteNext(sessionId);
+				promoter.promoteNext(sessionId, HistoryReason.PROMOTED_AFTER_WITHDRAWAL, actorAccountId, now);
 			}
 		}
 		return new Release(cancelled, deleted);

@@ -2,6 +2,8 @@ package com.daumjari;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.reset;
 
@@ -78,7 +80,7 @@ class WithdrawalRollbackTests {
 		doAnswer(invocation -> {
 			invocation.callRealMethod();
 			throw new IllegalStateException("승격 저장 실패 주입");
-		}).when(spyBehindProxy()).promoteNext(full.getId());
+		}).when(spyBehindProxy()).promoteNext(eq(full.getId()), any(), any(), any());
 
 		assertThatThrownBy(() -> withdrawals.withdraw(userOf(member), PASSWORD, "10.0.0.1"))
 			.isInstanceOf(IllegalStateException.class);

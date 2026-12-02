@@ -1,0 +1,19 @@
+# 예약 변경 이력 테스트 실행 기록 (로컬, 2026-11-29 KST)
+환경: Apple M4 Pro macOS 27.2, JDK 17.0.13(Zulu), Node 23.7.0, Docker Desktop(Testcontainers PostgreSQL 16), Playwright 1.64.1(Chromium·WebKit 27.2).
+브랜치 claude/reservation-history (main a2e0e884 에서 시작). 백엔드 커밋 a9343d2d, 화면 커밋 f77cc0c0.
+
+## 테스트 먼저 (구현 전)
+- 백엔드: ReservationHistoryApiTests 8 + ReservationHistoryConcurrencyTests 3(×10) + 롤백 테스트 2 → 39개 실패(테이블·API 없음). 누적 집계 의미 테스트 1개는 기존 동작이라 통과.
+- 프런트 단위 history.test.mjs: 모듈 없음으로 실패.
+- 처음 실행 때 Docker Desktop 이 꺼져 있어 전부 건너뜀(skipped) → Docker 를 다시 켜고 cleanTest 로 다시 실행해 실패 확인.
+
+## 구현 뒤
+| 구분 | 결과 |
+|---|---|
+| 백엔드 관련 묶음(이력·롤백·예약·데모·정원·운영자·탈퇴·내 신청) | 97 통과 |
+| 백엔드 전체 1차 (이력 순서를 id 로 바꾸기 전) | 892 통과, 실패 0 |
+| 이력 순서 id 변경 뒤 관련 테스트 | 통과 |
+| 백엔드 전체 2차 (최종 코드) | 892 중 887 통과, 5 실패: ClubPhotoConcurrencyTests 5회 반복 모두 HttpTestClient.login 의 XSRF 쿠키 없음(로그인 도우미 단계, 사진·이력 코드 이전). 같은 클래스만 다시 실행 5/5 통과. 1차 전체 실행에서는 통과 |
+| 프런트 단위 | 62 통과, tsc·eslint 0 |
+| e2e 전체 (E2E_WEBKIT=1) | 168 통과 = Chromium 149(새 reservation-history 4 포함) + WebKit 19 |
+| 정합성 SQL | 로컬 개발 DB checks.sql ①~⑦ 모두 0행, checks-selftest.sql 로 ⑤⑥⑦ 각 1행 검출 |
