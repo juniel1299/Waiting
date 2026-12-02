@@ -3,8 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { loginInBrowser } from "./support";
 
 // 라이트·다크 모드 전환: 처음에는 기기 설정을 따르고, 버튼으로 바꾸면 이 브라우저에 기억해 다음 방문에도 깜빡임 없이 적용한다.
-const LIGHT_BG = "rgb(255, 255, 255)";
-const DARK_BG = "rgb(10, 10, 10)";
+const LIGHT_BG = "rgb(246, 243, 236)";
+const DARK_BG = "rgb(19, 18, 15)";
 
 const bodyBg = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme ?? null);

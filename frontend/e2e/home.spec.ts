@@ -106,3 +106,19 @@ test("시간 초과 뒤 오류와 다시 시도도 같은 영역에 나오고, �
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/sessions\/\d+$/);
 });
+
+test("첫 화면 모션 그래픽은 장식(화면 읽기에서 숨김)이고, 동작 줄이기면 움직이지 않는다", async ({ browser }) => {
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    const context = await browser.newContext({ reducedMotion });
+    const page = await context.newPage();
+    await page.goto("/");
+    const motion = page.locator("svg.seat-motion");
+    await expect(motion).toHaveAttribute("aria-hidden", "true");
+    const running = await motion.evaluate((el) =>
+      [...el.querySelectorAll("*")].flatMap((n) => n.getAnimations()).filter((a) => a.playState === "running").length,
+    );
+    if (reducedMotion === "reduce") expect(running, "동작 줄이기: 움직이는 애니메이션 없음").toBe(0);
+    else expect(running, "기본: 좌석·대기열 애니메이션이 돈다").toBeGreaterThan(0);
+    await context.close();
+  }
+});

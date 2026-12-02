@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { BrandMark } from "@/components/BrandMark";
+import { SeatQueueMotion } from "@/components/SeatQueueMotion";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { DemoStartButton } from "@/components/DemoStartButton";
 import { api, type Me } from "@/lib/api";
@@ -41,12 +43,16 @@ export default function Home() {
       <div className="page-tools">
         <ThemeToggle />
       </div>
-      <h1>다음자리</h1>
+      <h1>
+        <BrandMark />
+        다음자리
+      </h1>
       <p>
         스터디 회차 예약부터 모임 활동까지 한곳에서. 정원이 찬 회차는 대기를 걸어 두면 빈자리가 생길 때 순서대로 자동
         확정되고, 모임에서는 게시판·채팅·사진첩으로 함께 공부해요.
       </p>
       <p className="meta">가입 없이 나만의 샘플 회차로 예약 대기 → 자동 확정을 직접 눌러 볼 수 있어요.</p>
+      <SeatQueueMotion />
       <ol className="flow" aria-label="체험 흐름">
         <li>
           <strong>대기 신청</strong>

@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api, ApiError, errorMessage, type Me } from "@/lib/api";
 
 import { Shell } from "./Shell";
+import { BrandMark } from "./BrandMark";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface AuthGateProps {
@@ -88,6 +89,7 @@ function PublicHeader() {
   return (
     <header className="header">
       <Link href="/" className="brand">
+        <BrandMark />
         다음자리
       </Link>
       <nav className="nav" aria-label="주 메뉴">
