@@ -1,6 +1,7 @@
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* 따뜻한 종이색 바탕 + 먹색 글자 (2026-12 디자인 정리) */
+  --background: #f6f3ec;
+  --foreground: #1c1a16;
 }
 
 
@@ -20,7 +21,8 @@ body {
   flex-direction: column;
   color: var(--foreground);
   background: var(--background);
-  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  font-family: var(--font-sans, system-ui), "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -39,11 +41,13 @@ a {
 
 /* ── 다음자리 공통 ── */
 :root {
-  --muted: #6b7280;
-  --line: #e5e7eb;
-  --accent: #2563eb;
-  --danger: #b91c1c;
-  --ok: #047857;
+  --muted: #6b645a;
+  --line: #e2dbcf;
+  /* 짙은 소나무색 강조, 좌석은 호박색 */
+  --accent: #1e5e4e;
+  --danger: #b42318;
+  --ok: #2b7a4b;
+  --seat: #f1b434;
   /* 채운 버튼(accent·danger 배경) 위 글자색 */
   --on-accent: #ffffff;
 }
@@ -598,10 +602,10 @@ h2[tabindex="-1"]:focus-visible {
 /* ── 4단계 공통 상호작용: 버튼·카드·메뉴·입력 상태, 모션(150~200ms), 순번 변경 강조, 동작 줄이기 ── */
 :root {
   --motion: 180ms;
-  --accent-strong: #1d4ed8;
-  --surface-hover: #f3f4f6;
-  --ring: 0 0 0 3px rgb(37 99 235 / 0.35);
-  --highlight: rgb(250 204 21 / 0.55);
+  --accent-strong: #163f35;
+  --surface-hover: #eee8dd;
+  --ring: 0 0 0 3px rgb(30 94 78 / 0.28);
+  --highlight: rgb(241 180 52 / 0.45);
 }
 
 
@@ -1173,14 +1177,15 @@ label.choice {
 
 /* ── 확장 1단계: 디자인 토큰과 계층형 메뉴 (docs/design-system.md) ── */
 :root {
-  --radius: 12px;
+  --radius: 14px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-6: 24px;
-  --surface: var(--background);
-  --surface-soft: rgba(37, 99, 235, 0.06);
+  /* 카드·상자는 바탕보다 한 단계 밝은 면 */
+  --surface: #fffdf8;
+  --surface-soft: rgba(30, 94, 78, 0.07);
   --sidebar-width: 220px;
 }
 
@@ -2003,35 +2008,41 @@ select {
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --muted: #9ca3af;
-  --line: #374151;
-  --accent: #60a5fa;
-  --danger: #f87171;
-  --ok: #34d399;
-  --accent-strong: #93c5fd;
-  --surface-hover: #1f2937;
-  --ring: 0 0 0 3px rgb(96 165 250 / 0.45);
-  --highlight: rgb(250 204 21 / 0.35);
-  --on-accent: #0a0a0a;
+  --background: #13120f;
+  --foreground: #ebe5da;
+  --muted: #a59d90;
+  --line: #343029;
+  --accent: #7fcbb0;
+  --danger: #f2948a;
+  --ok: #84d3a0;
+  --seat: #e9b44c;
+  --accent-strong: #a8ddc9;
+  --surface-hover: #221f1a;
+  --ring: 0 0 0 3px rgb(127 203 176 / 0.4);
+  --highlight: rgb(241 180 52 / 0.3);
+  --on-accent: #0e1512;
+  --surface: #1b1915;
+  --surface-soft: rgba(127, 203, 176, 0.1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --muted: #9ca3af;
-    --line: #374151;
-    --accent: #60a5fa;
-    --danger: #f87171;
-    --ok: #34d399;
-    --accent-strong: #93c5fd;
-    --surface-hover: #1f2937;
-    --ring: 0 0 0 3px rgb(96 165 250 / 0.45);
-    --highlight: rgb(250 204 21 / 0.35);
-    --on-accent: #0a0a0a;
+    --background: #13120f;
+    --foreground: #ebe5da;
+    --muted: #a59d90;
+    --line: #343029;
+    --accent: #7fcbb0;
+    --danger: #f2948a;
+    --ok: #84d3a0;
+    --seat: #e9b44c;
+    --accent-strong: #a8ddc9;
+    --surface-hover: #221f1a;
+    --ring: 0 0 0 3px rgb(127 203 176 / 0.4);
+    --highlight: rgb(241 180 52 / 0.3);
+    --on-accent: #0e1512;
+    --surface: #1b1915;
+    --surface-soft: rgba(127, 203, 176, 0.1);
   }
 }
 
@@ -2190,4 +2201,214 @@ select {
 
 .cancelled-reservations .cards {
   align-self: stretch;
+}
+
+/* ── 디자인 정리 (2026-12): 글꼴·면·제목, 브랜드 표시, 첫 화면 모션, 화면이 들어올 때 부드럽게 ── */
+h1 {
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+}
+
+h2 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.stat-value,
+.history-list time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 상자들은 바탕과 구분되는 밝은 면 위에 */
+.card,
+.panel,
+.search-form,
+.stat-card,
+.flow li,
+.feature-list li,
+.club-head,
+.member-row,
+.notice,
+.empty,
+.drawer {
+  background: var(--surface);
+}
+
+.header,
+.topbar {
+  background: var(--background);
+}
+
+button,
+.button-link,
+.button-label {
+  border-radius: 10px;
+}
+
+input,
+select,
+textarea {
+  border-radius: 10px;
+  background-color: var(--surface);
+}
+
+.badge {
+  background: var(--surface);
+}
+
+/* 브랜드: 좌석 세 칸 중 하나가 비어 다음 자리를 기다리는 표시 + 글자 */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.brand-mark {
+  flex: none;
+  width: 26px;
+  height: 18px;
+}
+
+.brand-mark .seat {
+  fill: var(--accent);
+}
+
+.brand-mark .seat.next {
+  fill: var(--seat);
+}
+
+h1 .brand-mark {
+  width: 36px;
+  height: 25px;
+  margin-right: 10px;
+  vertical-align: -2px;
+}
+
+/* 첫 화면 모션: 좌석 한 줄과 대기열. 한 사람이 일어나면 맨 앞 대기자가 그 자리로 간다 */
+.seat-motion {
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  display: block;
+  margin: 4px 0;
+}
+
+.seat-motion .chair {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 2;
+}
+
+.seat-motion .person {
+  fill: var(--accent);
+}
+
+.seat-motion .waiter {
+  fill: var(--muted);
+}
+
+.seat-motion .glow {
+  fill: var(--seat);
+  opacity: 0;
+}
+
+.seat-motion .floor {
+  stroke: var(--line);
+  stroke-width: 2;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+
+.seat-motion .leaver,
+.seat-motion .front,
+.seat-motion .second,
+.seat-motion .third,
+.seat-motion .glow {
+  transform-box: fill-box;
+  animation-duration: 7s;
+  animation-iteration-count: infinite;
+  animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+  animation-fill-mode: both;
+}
+
+.seat-motion .leaver {
+  animation-name: seat-leave;
+}
+
+.seat-motion .front {
+  animation-name: seat-take;
+}
+
+.seat-motion .second,
+.seat-motion .third {
+  animation-name: queue-step;
+}
+
+.seat-motion .glow {
+  animation-name: seat-glow;
+}
+
+/* 0~15% 그대로, 15~30% 앉은 사람이 떠남, 30~60% 맨 앞 대기자가 빈자리로, 55~70% 줄이 한 칸 당김, 90~100% 처음으로 */
+@keyframes seat-leave {
+  0%, 15% { opacity: 1; transform: translateY(0); }
+  30%, 92% { opacity: 0; transform: translateY(-18px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes seat-take {
+  0%, 30% { transform: translate(0, 0); fill: var(--muted); }
+  60%, 92% { transform: translate(var(--take-x), 0); fill: var(--accent); }
+  100% { transform: translate(0, 0); fill: var(--muted); }
+}
+
+@keyframes queue-step {
+  0%, 55% { transform: translateX(0); }
+  70%, 92% { transform: translateX(var(--step-x)); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes seat-glow {
+  0%, 55% { opacity: 0; }
+  62% { opacity: 0.9; }
+  85%, 100% { opacity: 0; }
+}
+
+/* 화면이 들어올 때: 위치는 그대로 두고 투명도만 (배치 계산·테스트에 영향 없게), 차례로 */
+@media (prefers-reduced-motion: no-preference) {
+  main.container > * {
+    animation: fade-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  main.container > *:nth-child(2) { animation-delay: 40ms; }
+  main.container > *:nth-child(3) { animation-delay: 80ms; }
+  main.container > *:nth-child(4) { animation-delay: 120ms; }
+  main.container > *:nth-child(5) { animation-delay: 160ms; }
+  main.container > *:nth-child(n + 6) { animation-delay: 200ms; }
+
+  .cards > li,
+  .history-list li {
+    animation: fade-in 360ms ease-out both;
+  }
+
+  .cards > li:nth-child(2), .history-list li:nth-child(2) { animation-delay: 50ms; }
+  .cards > li:nth-child(3), .history-list li:nth-child(3) { animation-delay: 100ms; }
+  .cards > li:nth-child(n + 4), .history-list li:nth-child(n + 4) { animation-delay: 150ms; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 동작 줄이기: 모션 그래픽은 마지막 장면(빈자리에 앉은 상태)으로 멈춰 보인다 */
+@media (prefers-reduced-motion: reduce) {
+  .seat-motion .leaver { opacity: 0; }
+  .seat-motion .front { transform: translate(var(--take-x), 0); fill: var(--accent); }
+  .seat-motion .second,
+  .seat-motion .third { transform: translateX(var(--step-x)); }
+  .seat-motion * { animation: none !important; }
 }

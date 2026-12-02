@@ -9,6 +9,7 @@ import { activeGroup, activeHref, visibleMenu, type MenuGroup } from "@/lib/menu
 import { useUi } from "@/lib/uiStore";
 
 import { NotificationBell } from "./NotificationBell";
+import { BrandMark } from "./BrandMark";
 import { ThemeToggle } from "./ThemeToggle";
 
 /**
@@ -139,6 +140,7 @@ function TopBar({ me, menuButton, drawerOpen, onMenu }: { me: Me; menuButton: Re
         메뉴
       </button>
       <Link href="/" className="brand">
+        <BrandMark />
         다음자리
       </Link>
       <span className="spacer" />

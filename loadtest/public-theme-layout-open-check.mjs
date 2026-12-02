@@ -15,8 +15,8 @@ const record = (name, ok, detail) => {
   console.log(`${ok ? "성공" : "실패"} | ${name} | ${detail}`);
 };
 
-const DARK_BG = "rgb(10, 10, 10)";
-const LIGHT_BG = "rgb(255, 255, 255)";
+const DARK_BG = "rgb(19, 18, 15)";
+const LIGHT_BG = "rgb(246, 243, 236)";
 
 function contrast(a, b) {
   const lum = (c) => {
