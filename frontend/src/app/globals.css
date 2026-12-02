@@ -1239,6 +1239,12 @@ label.choice {
   width: 100%;
   font-size: 0.85rem;
   margin-bottom: var(--space-2);
+  white-space: nowrap;
+}
+
+.shell.collapsed .sidebar-toggle {
+  font-size: 1.1rem;
+  padding: 8px 0;
 }
 
 .menu {

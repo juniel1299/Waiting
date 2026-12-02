@@ -103,7 +103,12 @@ test("데스크톱 사이드바를 접고 펼치면 상태가 유지된다", asy
   await toggle.click();
   await expect(page.getByRole("button", { name: "메뉴 펼치기" })).toHaveAttribute("aria-expanded", "false");
   await page.reload();
-  await expect(page.getByRole("button", { name: "메뉴 펼치기" })).toBeVisible();
-  await page.getByRole("button", { name: "메뉴 펼치기" }).click();
+  const expand = page.getByRole("button", { name: "메뉴 펼치기" });
+  await expect(expand).toBeVisible();
+  // 접힌 좁은 사이드바에서도 버튼이 글자 단위로 꺾이지 않는다(한 줄·44px, 사이드바 폭 안)
+  const box = await expand.boundingBox();
+  expect(Math.round(box!.height)).toBe(44);
+  expect(box!.width).toBeLessThanOrEqual(72);
+  await expand.click();
   await expect(sideMenu(page).getByRole("link", { name: "회차 목록" })).toHaveAttribute("aria-current", "page");
 });
