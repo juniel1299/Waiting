@@ -59,8 +59,16 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
     <div className={collapsed ? "shell collapsed" : "shell"}>
       <TopBar me={me} menuButton={menuButton} drawerOpen={drawerOpen} onMenu={() => setDrawerOpen(!drawerOpen)} />
       <aside className="sidebar" aria-label="사이드 메뉴">
-        <button type="button" className="secondary sidebar-toggle" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
-          {collapsed ? "메뉴 펼치기" : "메뉴 접기"}
+        {/* 접힌 사이드바(72px)는 글자가 한 글자씩 꺾이므로 아이콘만 보이고 이름은 aria-label 로 남긴다 */}
+        <button
+          type="button"
+          className="secondary sidebar-toggle"
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? "메뉴 펼치기" : undefined}
+          title={collapsed ? "메뉴 펼치기" : undefined}
+          onClick={() => setCollapsed(!collapsed)}
+        >
+          {collapsed ? <span aria-hidden="true">☰</span> : "메뉴 접기"}
         </button>
         {!collapsed && <MenuTree menu={menu} pathname={pathname} label="주 메뉴" />}
       </aside>
