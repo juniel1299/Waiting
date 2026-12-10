@@ -206,6 +206,16 @@ function Detail({ sessionId, demoVisitor }: { sessionId: string; demoVisitor: bo
         </Link>
       )}
       <dl className="facts">
+        {session.club && (
+          <>
+            <dt>모임</dt>
+            <dd>
+              <Link href={`/clubs/${session.club.id}`} className="link">
+                {session.club.name}
+              </Link>
+            </dd>
+          </>
+        )}
         <dt>시작</dt>
         <dd>{formatSeoul(session.startsAt)}</dd>
         <dt>장소</dt>
@@ -219,6 +229,15 @@ function Detail({ sessionId, demoVisitor }: { sessionId: string; demoVisitor: bo
         <dt>내 예약</dt>
         <dd data-testid="my-reservation" data-changed={changed || undefined}>{live(myReservationLabel(mine))}</dd>
       </dl>
+      {session.club && !session.club.member && !mine ? (
+        // 모임 회차는 모임 회원만 예약한다 (서버도 CLUB_MEMBERS_ONLY_RESERVATION 으로 막는다)
+        <p className="meta">
+          ‘{session.club.name}’ 모임 회원만 예약할 수 있어요.{" "}
+          <Link href={`/clubs/${session.club.id}`} className="link">
+            모임 보러 가기
+          </Link>
+        </p>
+      ) : (
       <div className="actions">
         {mine ? (
           <button
@@ -239,6 +258,7 @@ function Detail({ sessionId, demoVisitor }: { sessionId: string; demoVisitor: bo
           </button>
         )}
       </div>
+      )}
       {session.demo && (
         <section className="card" aria-label="데모 체험 안내">
           <p>

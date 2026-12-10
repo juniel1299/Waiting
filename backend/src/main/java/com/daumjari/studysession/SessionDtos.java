@@ -25,7 +25,11 @@ public final class SessionDtos {
 	/** 참가자·운영자 공통 회차 응답. 다른 참가자 정보는 담지 않는다. */
 	public record SessionResponse(Long id, String title, Instant startsAt, String location, int capacity,
 			long confirmedCount, long remainingSeats, long waitingCount, SessionStatus status,
-			MyReservation myReservation, DemoInfo demo, boolean canManage, boolean canDelete) {
+			MyReservation myReservation, DemoInfo demo, boolean canManage, boolean canDelete, ClubInfo club) {
+	}
+
+	/** 모임 회차의 모임 (member: 조회자가 지금 그 모임 회원인지 — 예약 가능 여부 안내용). */
+	public record ClubInfo(Long id, String name, boolean member) {
 	}
 
 	/** 회차 수정 (제목·시작·장소). 정원은 ChangeCapacityRequest. 생성자는 받지 않는다. */
@@ -40,7 +44,7 @@ public final class SessionDtos {
 	/** repeatWeeks: 매주 같은 시각으로 몇 회 만들지 (1~12, 없으면 한 번). */
 	public record CreateSessionRequest(@NotBlank @Size(max = 100) String title, @NotNull Instant startsAt,
 			@NotBlank @Size(max = 200) String location, @NotNull @Min(1) @Max(1000) Integer capacity,
-			@Min(1) @Max(12) Integer repeatWeeks) {
+			@Min(1) @Max(12) Integer repeatWeeks, Long clubId) {
 
 		int weeks() {
 			return repeatWeeks == null ? 1 : repeatWeeks;

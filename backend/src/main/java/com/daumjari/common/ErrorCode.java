@@ -64,6 +64,8 @@ public enum ErrorCode {
 	CREATOR_CANNOT_LEAVE(HttpStatus.CONFLICT, "모임을 만든 사람은 탈퇴할 수 없습니다. 모임을 삭제해 주세요."),
 	CLUB_MEMBERS_ONLY(HttpStatus.FORBIDDEN, "모임 회원만 볼 수 있습니다."),
 	CLUB_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "이 모임의 회원이 아닙니다."),
+	CLUB_SESSION_FORBIDDEN(HttpStatus.FORBIDDEN, "모임 운영자만 모임 회차를 열 수 있어요."),
+	CLUB_MEMBERS_ONLY_RESERVATION(HttpStatus.FORBIDDEN, "모임 회원만 예약할 수 있는 회차예요. 모임에 가입한 뒤 신청해 주세요."),
 	CREATOR_CANNOT_BE_REMOVED(HttpStatus.CONFLICT, "모임을 만든 사람은 내보낼 수 없습니다."),
 	CLUB_BANNED(HttpStatus.FORBIDDEN, "이 모임에서 내보내진 계정은 다시 가입할 수 없어요. 모임을 만든 사람에게 문의해 주세요."),
 	CLUB_BAN_NOT_FOUND(HttpStatus.NOT_FOUND, "내보낸 회원 목록에 없는 계정입니다."),

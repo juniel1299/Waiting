@@ -33,6 +33,8 @@ export interface StudySession {
   canManage: boolean;
   /** 생성자·운영자: 명단 조회·삭제 가능 */
   canDelete: boolean;
+  /** 모임 회차면 그 모임과 내가 회원인지 (모임 회원만 예약) */
+  club?: { id: number; name: string; member: boolean } | null;
 }
 
 export interface Reservation {

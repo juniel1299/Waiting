@@ -158,6 +158,7 @@ export function ClubDetail({ clubId, me }: { clubId: string; me: Me }) {
         <nav aria-label="모임 안 메뉴" className="tabs club-tabs">
           <Link href={`/clubs/${clubId}/notices`}>모임 공지</Link>
           <Link href={`/clubs/${clubId}/board`}>모임 게시판</Link>
+          <Link href={`/clubs/${clubId}/sessions`}>회차</Link>
           {club.joined && <Link href={`/clubs/${clubId}/chat`}>채팅</Link>}
           {club.joined && <Link href={`/clubs/${clubId}/photos`}>사진첩</Link>}
           <Link href={`/clubs/${clubId}/members`}>회원 {club.memberCount}명</Link>

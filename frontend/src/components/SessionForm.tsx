@@ -10,13 +10,15 @@ interface SessionFormProps {
   session?: StudySession;
   /** weeks: 반복으로 만든 회차 수 (수정·한 번이면 1). session 은 첫 회차. */
   onSaved: (session: StudySession, weeks: number) => unknown;
+  /** 모임 회차로 만들 때 그 모임 (모임 운영자만) */
+  clubId?: number;
 }
 
 /** 반복 선택지: 한 번 ~ 매주 12회 (서버 상한과 같다). */
 const REPEAT_CHOICES = Array.from({ length: 12 }, (_, i) => i + 1);
 
 /** 회차 만들기·수정. 생성자는 서버가 로그인 세션에서 정한다. */
-export function SessionForm({ submitLabel, session, onSaved }: SessionFormProps) {
+export function SessionForm({ submitLabel, session, onSaved, clubId }: SessionFormProps) {
   const editing = session !== undefined;
   const [title, setTitle] = useState(session?.title ?? "");
   const [startsAt, setStartsAt] = useState(session ? isoToSeoulLocal(session.startsAt) : "");
@@ -35,7 +37,7 @@ export function SessionForm({ submitLabel, session, onSaved }: SessionFormProps)
         ? await api<StudySession>(`/api/sessions/${session.id}`, { method: "PATCH", body })
         : await api<StudySession>("/api/sessions", {
             method: "POST",
-            body: { ...body, capacity: Number(capacity), repeatWeeks: Number(repeatWeeks) },
+            body: { ...body, capacity: Number(capacity), repeatWeeks: Number(repeatWeeks), clubId },
           });
       const weeks = editing ? 1 : Number(repeatWeeks);
       setNotice({ kind: "status", text: editing ? "회차를 수정했어요." : weeks > 1 ? `회차 ${weeks}개를 만들었어요.` : "회차를 등록했어요." });
