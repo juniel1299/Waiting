@@ -136,6 +136,20 @@ public class NotificationService {
 		return new Opened(href);
 	}
 
+	@Transactional
+	public void delete(Long id, SessionUser me) {
+		if (jdbc.update("delete from notification where id = :id and recipient_account_id = :me",
+				new MapSqlParameterSource("id", id).addValue("me", me.id())) == 0) {
+			throw new ApiException(ErrorCode.NOTIFICATION_NOT_FOUND);
+		}
+	}
+
+	@Transactional
+	public void deleteRead(SessionUser me) {
+		jdbc.update("delete from notification where recipient_account_id = :me and read_at is not null",
+				new MapSqlParameterSource("me", me.id()));
+	}
+
 	private Map<String, Object> target(Long id, SessionUser me) {
 		return jdbc.queryForList("""
 				select session_id, post_id, comment_id, club_id, feedback_id, error_group_id from notification

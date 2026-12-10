@@ -75,6 +75,12 @@ public class SecurityConfig {
 						writeError(response, HttpStatus.FORBIDDEN, "CSRF_INVALID", "보안 토큰이 없거나 만료되었습니다.");
 						return;
 					}
+					// 예약·대기 신청은 참가자 전용: 여기서 막히는 로그인 사용자는 운영자 계정뿐이므로 이유를 알려 준다
+					if (request.getRequestURI().matches("/api/sessions/[^/]+/(reservations|waitlist)")) {
+						writeError(response, HttpStatus.FORBIDDEN, "OPERATOR_CANNOT_RESERVE",
+								"운영자 계정은 회차를 예약하거나 대기 신청할 수 없어요. 참가자 계정으로 이용해 주세요.");
+						return;
+					}
 					writeError(response, HttpStatus.FORBIDDEN, "FORBIDDEN", "권한이 없습니다.");
 				}))
 			.logout(logout -> logout

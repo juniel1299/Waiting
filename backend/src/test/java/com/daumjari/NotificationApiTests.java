@@ -201,6 +201,30 @@ class NotificationApiTests extends ApiTestSupport {
 
 	// --- helpers ---
 
+	@Test
+	void recipientDeletesOneNotificationOrAllReadOnesButNotOthers() throws Exception {
+		writePost(writerSession, "@[읽는이#" + reader.getId() + "] 하나");
+		writePost(writerSession, "@[읽는이#" + reader.getId() + "] 둘");
+		writePost(writerSession, "@[읽는이#" + reader.getId() + "] 셋");
+		long[] ids = notificationIds(readerSession);
+		assertThat(ids).hasSize(3);
+
+		// 남의 알림은 지울 수 없다 (있는지도 알려 주지 않는다)
+		mockMvc.perform(withXsrf(delete("/api/me/notifications/{id}", ids[0]), writerSession))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("NOTIFICATION_NOT_FOUND"));
+
+		mockMvc.perform(withXsrf(delete("/api/me/notifications/{id}", ids[0]), readerSession)).andExpect(status().isNoContent());
+		mockMvc.perform(withXsrf(delete("/api/me/notifications/{id}", ids[0]), readerSession)).andExpect(status().isNotFound());
+		assertThat(notificationIds(readerSession)).containsExactly(ids[1], ids[2]);
+
+		// 읽은 알림만 한꺼번에: 하나 읽고 지우면 안 읽은 하나가 남는다
+		mockMvc.perform(withXsrf(post("/api/me/notifications/{id}/read", ids[1]), readerSession)).andExpect(status().isNoContent());
+		mockMvc.perform(withXsrf(delete("/api/me/notifications/read"), readerSession)).andExpect(status().isNoContent());
+		assertThat(notificationIds(readerSession)).containsExactly(ids[2]);
+		unread(readerSession, 1);
+	}
+
 	private long writePost(MockHttpSession session, String body) throws Exception {
 		return idOf(mockMvc.perform(withXsrf(post("/api/boards/community/posts"), session)
 			.contentType(MediaType.APPLICATION_JSON)

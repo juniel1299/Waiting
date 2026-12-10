@@ -18,6 +18,9 @@ export default function NotificationsPage() {
   return <AuthGate>{() => <Inbox />}</AuthGate>;
 }
 
+/** 화면에 보이는 알림 중 읽은 것 수 (지우기 확인 문구·버튼 잠금용). */
+const readCount = (page: NotificationPage) => page.items.filter((n) => n.read).length;
+
 const announceChanged = () => window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
 
 /**
@@ -110,6 +113,17 @@ function Inbox() {
               }>
               모두 읽음
             </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy || readCount(page) === 0}
+              onClick={() => {
+                const count = readCount(page);
+                if (!window.confirm(`읽은 알림 ${count}개를 지울까요? 지운 알림은 되돌릴 수 없어요.`)) return;
+                void act(() => api("/api/me/notifications/read", { method: "DELETE" }), `읽은 알림 ${count}개를 지웠어요.`);
+              }}>
+              읽은 알림 지우기
+            </button>
           </p>
           {page.items.length === 0 ? (
             <p>아직 알림이 없어요. 대기하던 회차가 확정되거나 누군가 회원님을 언급하면 여기에 보여요.</p>
@@ -118,7 +132,9 @@ function Inbox() {
               {page.items.map((n) => (
                 <li key={n.id} className={n.read ? "notice read" : "notice unread"} data-testid="notification">
                   <span className={n.read ? "badge" : "badge unread"}>{n.read ? "읽음" : "읽지 않음"}</span>
-                  <span className="notice-text">{notificationText(n)}</span>
+                  <span className="notice-text" id={`notice-text-${n.id}`}>
+                    {notificationText(n)}
+                  </span>
                   <span className="meta">{formatSeoul(n.createdAt)}</span>
                   <span className="notice-actions">
                     <button type="button" disabled={busy} onClick={() => void open(n)}>
@@ -135,6 +151,14 @@ function Inbox() {
                         읽음 표시
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={busy}
+                      aria-describedby={`notice-text-${n.id}`}
+                      onClick={() => void act(() => api(`/api/me/notifications/${n.id}`, { method: "DELETE" }), "알림을 지웠어요.")}>
+                      지우기
+                    </button>
                   </span>
                 </li>
               ))}
