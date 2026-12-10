@@ -37,8 +37,14 @@ public final class SessionDtos {
 	public record MyReservation(Long id, ReservationStatus status, Integer waitingPosition) {
 	}
 
+	/** repeatWeeks: 매주 같은 시각으로 몇 회 만들지 (1~12, 없으면 한 번). */
 	public record CreateSessionRequest(@NotBlank @Size(max = 100) String title, @NotNull Instant startsAt,
-			@NotBlank @Size(max = 200) String location, @NotNull @Min(1) @Max(1000) Integer capacity) {
+			@NotBlank @Size(max = 200) String location, @NotNull @Min(1) @Max(1000) Integer capacity,
+			@Min(1) @Max(12) Integer repeatWeeks) {
+
+		int weeks() {
+			return repeatWeeks == null ? 1 : repeatWeeks;
+		}
 	}
 
 	public record ChangeCapacityRequest(@NotNull @Min(1) @Max(1000) Integer capacity) {

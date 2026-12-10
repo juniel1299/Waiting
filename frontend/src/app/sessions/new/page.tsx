@@ -20,8 +20,11 @@ export default function NewSessionPage() {
               ← 내가 만든 회차
             </Link>
             <h1>회차 만들기</h1>
-            <p className="meta">정원은 만든 뒤 회차 관리에서 바꿀 수 있어요. 늘리면 대기자가 순서대로 확정돼요.</p>
-            <SessionForm submitLabel="회차 만들기" onSaved={(s) => router.push(`/sessions/${s.id}`)} />
+            <p className="meta">정원은 만든 뒤 회차 관리에서 바꿀 수 있어요. 늘리면 대기자가 순서대로 확정돼요. 반복을 고르면 매주 같은 시각으로 한 번에 만들어요.</p>
+            <SessionForm
+              submitLabel="회차 만들기"
+              onSaved={(s, weeks) => router.push(weeks > 1 ? `/me/sessions?created=${weeks}` : `/sessions/${s.id}`)}
+            />
           </>
         )
       }
