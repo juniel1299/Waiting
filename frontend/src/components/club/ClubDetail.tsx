@@ -116,6 +116,7 @@ export function ClubDetail({ clubId, me }: { clubId: string; me: Me }) {
           <dt>{club.status === "APPROVED" ? "승인" : "신청"}</dt>
           <dd>{formatSeoul(club.decidedAt && club.status === "APPROVED" ? club.decidedAt : club.submittedAt)}</dd>
         </dl>
+        {club.banned && <p className="meta">이 모임에서 내보내져 다시 가입할 수 없어요. 모임을 만든 사람에게 문의해 주세요.</p>}
         {hasActions && (
           <div className="actions club-actions">
             {club.canJoin && (

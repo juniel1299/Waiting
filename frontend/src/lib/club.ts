@@ -26,6 +26,15 @@ export interface Club {
   canCancel: boolean;
   canJoin: boolean;
   canLeave: boolean;
+  /** 만든 사람이 이 계정을 내보내 다시 가입할 수 없다 */
+  banned?: boolean;
+}
+
+/** 내보낸 회원 (만든 사람에게만) */
+export interface ClubBan {
+  accountId: number;
+  label: string;
+  bannedAt: string;
 }
 
 export interface ClubPage {
