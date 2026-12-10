@@ -22,7 +22,7 @@ import { describeChange, HIGHLIGHT_MS } from "@/lib/reservationChange";
 
 export function SessionDetail() {
   const { id } = useParams<{ id: string }>();
-  return <AuthGate>{(me) => <Detail sessionId={id} demoVisitor={me.demo} />}</AuthGate>;
+  return <AuthGate>{(me) => <Detail sessionId={id} demoVisitor={me.demo} operator={me.role === "OPERATOR"} />}</AuthGate>;
 }
 
 interface Notice {
@@ -30,7 +30,7 @@ interface Notice {
   text: string;
 }
 
-function Detail({ sessionId, demoVisitor }: { sessionId: string; demoVisitor: boolean }) {
+function Detail({ sessionId, demoVisitor, operator }: { sessionId: string; demoVisitor: boolean; operator: boolean }) {
   const [session, setSession] = useState<StudySession | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -229,7 +229,10 @@ function Detail({ sessionId, demoVisitor }: { sessionId: string; demoVisitor: bo
         <dt>내 예약</dt>
         <dd data-testid="my-reservation" data-changed={changed || undefined}>{live(myReservationLabel(mine))}</dd>
       </dl>
-      {session.club && !session.club.member && !mine ? (
+      {operator ? (
+        // 예약·대기 신청은 참가자 전용 (서버도 OPERATOR_CANNOT_RESERVE 로 막는다)
+        <p className="meta">운영자 계정은 회차를 예약하거나 대기 신청할 수 없어요. 참가자 계정으로 이용해 주세요.</p>
+      ) : session.club && !session.club.member && !mine ? (
         // 모임 회차는 모임 회원만 예약한다 (서버도 CLUB_MEMBERS_ONLY_RESERVATION 으로 막는다)
         <p className="meta">
           ‘{session.club.name}’ 모임 회원만 예약할 수 있어요.{" "}
@@ -238,8 +241,8 @@ function Detail({ sessionId, demoVisitor }: { sessionId: string; demoVisitor: bo
           </Link>
         </p>
       ) : (
-      <div className="actions">
-        {mine ? (
+        <div className="actions">
+          {mine ? (
           <button
             type="button"
             className="secondary"
@@ -257,7 +260,7 @@ function Detail({ sessionId, demoVisitor }: { sessionId: string; demoVisitor: bo
             예약하기
           </button>
         )}
-      </div>
+        </div>
       )}
       {session.demo && (
         <section className="card" aria-label="데모 체험 안내">

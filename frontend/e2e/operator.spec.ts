@@ -64,3 +64,15 @@ test("참가자가 운영자 화면에 직접 들어가면 등록 폼 대신 권
   await expect(appAlert(page)).toContainText("권한이 없습니다");
   await expect(page.getByRole("button", { name: "회차 등록" })).toHaveCount(0);
 });
+
+test("운영자 계정으로 회차 상세를 열면 예약 버튼 대신 참가자 계정으로 예약하라는 안내를 본다", async ({ page }) => {
+  const operator = await ApiActor.login("operator");
+  const sid = await operator.createSession(uniqueTitle("운영자 예약 안내"), 3);
+  await operator.dispose();
+
+  await loginInBrowser(page, "operator");
+  await page.goto(`/sessions/${sid}`);
+  await expect(page.getByText("운영자 계정은 회차를 예약하거나 대기 신청할 수 없어요. 참가자 계정으로 이용해 주세요.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "예약하기" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "대기 신청" })).toHaveCount(0);
+});

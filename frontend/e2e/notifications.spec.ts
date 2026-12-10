@@ -90,3 +90,33 @@ test("글이 지워지면 그 글의 알림도 알림함에서 사라진다", as
   await expect(page.getByTestId("notification").filter({ hasText: title })).toHaveCount(0);
   await bob.dispose();
 });
+
+test("알림을 하나씩 지우고, 읽은 알림은 확인 뒤 한꺼번에 지운다", async ({ page }) => {
+  const loginId = `nd_${Date.now().toString(36)}`;
+  const me = await ApiActor.signup(loginId, "notice-del-1!");
+  const myId = await idOf(me);
+  await me.dispose();
+  const alice = await ApiActor.login("alice");
+  const first = uniqueTitle("먼저 지움");
+  const second = uniqueTitle("읽고 지울 알림");
+  await alice.post("/api/boards/community/posts", { title: first, body: `@[나#${myId}]` });
+  await alice.post("/api/boards/community/posts", { title: second, body: `@[나#${myId}]` });
+  await alice.dispose();
+
+  await loginInBrowser(page, loginId, "notice-del-1!");
+  await page.goto("/me/notifications");
+  const firstItem = page.getByTestId("notification").filter({ hasText: first });
+  const secondItem = page.getByTestId("notification").filter({ hasText: second });
+  await firstItem.getByRole("button", { name: "지우기" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "알림을 지웠어요." })).toBeVisible();
+  await expect(firstItem).toHaveCount(0);
+
+  // 안 읽은 알림만 있으면 '읽은 알림 지우기'는 잠겨 있다
+  await expect(page.getByRole("button", { name: "읽은 알림 지우기" })).toBeDisabled();
+  await secondItem.getByRole("button", { name: "읽음 표시" }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "읽은 알림 지우기" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "읽은 알림 1개를 지웠어요." })).toBeVisible();
+  await expect(page.getByTestId("notification")).toHaveCount(0);
+  await expect(page.getByText("아직 알림이 없어요.", { exact: false })).toBeVisible();
+});
