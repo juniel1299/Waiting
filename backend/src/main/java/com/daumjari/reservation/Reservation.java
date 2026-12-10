@@ -43,6 +43,10 @@ public class Reservation {
 	@Column(name = "cancelled_at")
 	private Instant cancelledAt;
 
+	@Enumerated(EnumType.STRING)
+	@Column(length = 10)
+	private Attendance attendance;
+
 	protected Reservation() {
 	}
 
@@ -59,6 +63,18 @@ public class Reservation {
 		Reservation reservation = confirm(studySession, account, now);
 		reservation.status = ReservationStatus.WAITING;
 		return reservation;
+	}
+
+	public Attendance getAttendance() {
+		return attendance;
+	}
+
+	/** 출석 표시 (null 이면 표시 지움). 확정 신청만. */
+	public void markAttendance(Attendance value) {
+		if (status != ReservationStatus.CONFIRMED) {
+			throw new IllegalStateException("only CONFIRMED can be marked: " + status);
+		}
+		attendance = value;
 	}
 
 	/** 대기 → 확정. 대기 상태가 아니면 승격하지 않는다. */

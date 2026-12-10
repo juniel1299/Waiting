@@ -45,6 +45,8 @@ export interface Reservation {
   location: string;
   status: ReservationStatus;
   waitingPosition: number | null;
+  /** 시작한 회차에서 생성자가 표시한 출석 (없으면 null) */
+  attendance?: Attendance | null;
   createdAt: string;
   cancelledAt: string | null;
 }
@@ -55,7 +57,13 @@ export interface RosterEntry {
   loginId: string;
   displayName: string;
   reservedAt: string;
+  /** 출석 표시 (시작한 회차에서 생성자가 표시, 없으면 null) */
+  attendance: Attendance | null;
 }
+
+export type Attendance = "PRESENT" | "ABSENT";
+
+export const ATTENDANCE_LABEL: Record<Attendance, string> = { PRESENT: "출석", ABSENT: "결석" };
 
 export interface ApiResult<T> {
   status: number;

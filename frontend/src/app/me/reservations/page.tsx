@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AuthGate } from "@/components/AuthGate";
 import { HistoryToggle } from "@/components/ReservationHistory";
-import { api, errorMessage, formatSeoul, type Reservation } from "@/lib/api";
+import { api, ATTENDANCE_LABEL, errorMessage, formatSeoul, type Reservation } from "@/lib/api";
 import { useVisiblePolling } from "@/lib/useVisiblePolling";
 import { describeChange, HIGHLIGHT_MS } from "@/lib/reservationChange";
 
@@ -138,6 +138,14 @@ function MyReservations() {
                   className={r.status === "WAITING" ? "badge" : "badge confirmed"}>
                   {verifying || error ? "확인 중…" : statusLabel(r)}
                 </span>
+                {r.attendance && (
+                  <>
+                    {" "}
+                    <span data-testid="attendance" className="badge">
+                      {ATTENDANCE_LABEL[r.attendance]}
+                    </span>
+                  </>
+                )}
               </span>
               <div className="card-actions">
                 <HistoryToggle path={`/api/reservations/${r.id}/history`} label={r.sessionTitle} />
