@@ -22,6 +22,7 @@ import com.daumjari.auth.SessionUser;
 import com.daumjari.board.BoardDtos.Author;
 import com.daumjari.board.BoardDtos.Search;
 import com.daumjari.board.Mentions;
+import com.daumjari.club.ClubDtos.BanResponse;
 import com.daumjari.club.ClubDtos.ClubPage;
 import com.daumjari.club.ClubDtos.ClubRequest;
 import com.daumjari.club.ClubDtos.ClubResponse;
@@ -52,13 +53,14 @@ public class ClubService {
 			c.submitted_at, c.decided_at,
 			(select count(*) from club_member m where m.club_id = c.id) as member_count,
 			(select m.role from club_member m where m.club_id = c.id and m.account_id = :viewer) as my_role,
+			exists (select 1 from club_ban b where b.club_id = c.id and b.account_id = :viewer) as banned,
 			""" + Mentions.labelSql("a") + " as creator_label";
 
 	private static final String FROM = " from club c join account a on a.id = c.creator_account_id ";
 
 	record Row(Long id, String name, String intro, String place, Mode mode, Status status, String rejectReason,
-			long version, Long creatorId, String creatorLabel, long memberCount, String myRole, Instant submittedAt,
-			Instant decidedAt) {
+			long version, Long creatorId, String creatorLabel, long memberCount, String myRole, boolean banned,
+			Instant submittedAt, Instant decidedAt) {
 
 		boolean joined() {
 			return myRole != null;
@@ -216,6 +218,10 @@ public class ClubService {
 	public Membership join(Long id, SessionUser user) {
 		requireNotDemo(user);
 		lockApprovedForShare(id);
+		if (Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from club_ban where club_id = :id and account_id = :me)",
+				new MapSqlParameterSource("id", id).addValue("me", user.id()), Boolean.class))) {
+			throw new ApiException(ErrorCode.CLUB_BANNED);
+		}
 		jdbc.update("insert into club_member (club_id, account_id, role, joined_at) values (:id, :me, 'MEMBER', :now) "
 				+ "on conflict do nothing", new MapSqlParameterSource("id", id).addValue("me", user.id())
 					.addValue("now", at(Instant.now(clock))));
@@ -283,6 +289,48 @@ public class ClubService {
 		return get(id, user);
 	}
 
+	/**
+	 * 회원 내보내기: 생성자만, 생성자 자신은 안 된다. 모임에서 빼고 다시 허용할 때까지 가입을 막는다.
+	 * 모임 행을 FOR UPDATE 로 잠가, 공유 잠금으로 진행 중인 가입·글쓰기가 끝난 뒤에 빠진다.
+	 */
+	@Transactional
+	public void removeMember(Long id, Long accountId, SessionUser user) {
+		Row row = lockCreatorOnly(id, user);
+		if (accountId.equals(row.creatorId())) {
+			throw new ApiException(ErrorCode.CREATOR_CANNOT_BE_REMOVED);
+		}
+		MapSqlParameterSource params = new MapSqlParameterSource("id", id).addValue("account", accountId)
+			.addValue("now", at(Instant.now(clock)));
+		if (jdbc.update("delete from club_member where club_id = :id and account_id = :account", params) == 0) {
+			throw new ApiException(ErrorCode.CLUB_MEMBER_NOT_FOUND);
+		}
+		jdbc.update("insert into club_ban (club_id, account_id, banned_at) values (:id, :account, :now) on conflict do nothing",
+				params);
+	}
+
+	/** 내보낸 회원 목록 (생성자만, 최근 순). */
+	@Transactional(readOnly = true)
+	public List<BanResponse> bans(Long id, SessionUser user) {
+		Row row = visible(id, user);
+		if (!row.creatorId().equals(user.id())) {
+			throw new ApiException(ErrorCode.NOT_CLUB_CREATOR);
+		}
+		return jdbc.query("select b.account_id, b.banned_at, " + Mentions.labelSql("a") + " as label from club_ban b "
+				+ "join account a on a.id = b.account_id where b.club_id = :id order by b.banned_at desc, b.account_id",
+				new MapSqlParameterSource("id", id), (rs, n) -> new BanResponse(rs.getLong("account_id"), rs.getString("label"),
+						rs.getTimestamp("banned_at").toInstant()));
+	}
+
+	/** 내보낸 회원 다시 허용 (생성자만). 다시 가입은 본인이 한다. */
+	@Transactional
+	public void unban(Long id, Long accountId, SessionUser user) {
+		lockCreatorOnly(id, user);
+		if (jdbc.update("delete from club_ban where club_id = :id and account_id = :account",
+				new MapSqlParameterSource("id", id).addValue("account", accountId)) == 0) {
+			throw new ApiException(ErrorCode.CLUB_BAN_NOT_FOUND);
+		}
+	}
+
 	private Row lockCreatorOnly(Long id, SessionUser user) {
 		requireNotDemo(user);
 		Row row = lock(id, "for update of c", user).filter(r -> r.status() == Status.APPROVED)
@@ -300,6 +348,7 @@ public class ClubService {
 		jdbc.update("delete from club where id in (select id from club where creator_account_id = :id order by id for update)",
 				params);
 		jdbc.update("delete from club_member where account_id = :id", params);
+		jdbc.update("delete from club_ban where account_id = :id", params);
 	}
 
 	private Membership membership(Long id, SessionUser user) {
@@ -382,7 +431,7 @@ public class ClubService {
 				privileged ? row.rejectReason() : null, privileged ? row.version() : null, new Author(row.creatorLabel()),
 				row.memberCount(), row.joined(), row.myRole(), mine, row.submittedAt(), row.decidedAt(), mine && member,
 				member && privileged, mine && member && row.status() == Status.PENDING,
-				member && approved && !row.joined(), member && approved && row.joined() && !mine);
+				member && approved && !row.joined() && !row.banned(), member && approved && row.joined() && !mine, row.banned());
 	}
 
 	private static Row row(ResultSet rs, int n) throws SQLException {
@@ -390,7 +439,7 @@ public class ClubService {
 		return new Row(rs.getLong("id"), rs.getString("name"), rs.getString("intro"), rs.getString("place"),
 				Mode.valueOf(rs.getString("mode")), Status.valueOf(rs.getString("status")), rs.getString("reject_reason"),
 				rs.getLong("version"), rs.getLong("creator_account_id"), rs.getString("creator_label"),
-				rs.getLong("member_count"), rs.getString("my_role"), rs.getTimestamp("submitted_at").toInstant(),
+				rs.getLong("member_count"), rs.getString("my_role"), rs.getBoolean("banned"), rs.getTimestamp("submitted_at").toInstant(),
 				decided == null ? null : decided.toInstant());
 	}
 

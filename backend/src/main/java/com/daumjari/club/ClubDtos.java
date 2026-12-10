@@ -25,7 +25,11 @@ public final class ClubDtos {
 	public record ClubResponse(Long id, String name, String intro, String place, Mode mode, Status status,
 			String rejectReason, Long version, Author creator, long memberCount, boolean joined, String myRole, boolean mine,
 			Instant submittedAt, Instant decidedAt, boolean canEdit, boolean canDelete, boolean canCancel, boolean canJoin,
-			boolean canLeave) {
+			boolean canLeave, boolean banned) {
+	}
+
+	/** 내보낸 회원 (생성자에게만). */
+	public record BanResponse(Long accountId, String label, Instant bannedAt) {
 	}
 
 	public record ClubPage(List<ClubResponse> items, int page, int size, long totalElements, int totalPages,

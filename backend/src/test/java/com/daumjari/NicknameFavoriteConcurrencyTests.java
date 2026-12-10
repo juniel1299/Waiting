@@ -6,6 +6,7 @@ import java.net.http.HttpResponse;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 import org.junit.jupiter.api.RepeatedTest;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,12 +55,14 @@ class NicknameFavoriteConcurrencyTests {
 	void twoMembersTakingTheSameNicknameAtOnceLeaveItWithOne() throws Exception {
 		HttpTestClient a = client("nr-a");
 		HttpTestClient b = client("nr-b");
-		String name = "경합" + UUID.randomUUID().toString().replaceAll("[^0-9]", "").substring(0, 4);
+		// 4자리 숫자는 반복 사이(같은 DB)에서 겹칠 수 있어 둘 다 409 가 나왔다. 닉네임 최대 12자에 맞춰 10자리를 쓴다.
+		String name = "경합" + String.format("%010d", ThreadLocalRandom.current().nextLong(10_000_000_000L));
 
 		List<HttpResponse<String>> r = HttpTestClient.race(() -> a.send("PATCH", "/api/me/profile", "{\"nickname\":\"" + name + "\"}"),
 				() -> b.send("PATCH", "/api/me/profile", "{\"nickname\":\"" + name + "\"}"));
 
-		assertThat(r.stream().map(HttpResponse::statusCode).sorted().toList()).isEqualTo(List.of(200, 409));
+		assertThat(r.stream().map(HttpResponse::statusCode).sorted().toList())
+				.as(name + " " + r.stream().map(HttpResponse::body).toList()).isEqualTo(List.of(200, 409));
 		assertThat(jdbc.queryForObject("select count(*) from account where lower(nickname) = lower(?)", Long.class, name)).isEqualTo(1);
 	}
 

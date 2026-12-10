@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { AuthGate } from "@/components/AuthGate";
 import { api, errorMessage, formatSeoul } from "@/lib/api";
-import { memberRoleLabel, type Club, type ClubMember } from "@/lib/club";
+import { memberRoleLabel, type Club, type ClubBan, type ClubMember } from "@/lib/club";
 
 /** manage: 모임 안 "권한 관리" 탭(역할별 할 수 있는 일 + 만든 사람의 임명·회수·생성자 넘기기). 아니면 회원 목록만. */
 export function Members({ manage = false }: { manage?: boolean }) {
@@ -20,6 +20,7 @@ const CAPABILITIES: [string, string, string, string][] = [
   ["다른 회원의 글·댓글 삭제", "✗", "○", "○"],
   ["모임 운영자 임명·회수", "✗", "✗", "○"],
   ["생성자 넘기기·모임 수정·삭제", "✗", "✗", "○"],
+  ["회원 내보내기·다시 허용", "✗", "✗", "○"],
   ["모임 탈퇴", "○", "○", "생성자를 넘긴 뒤"],
 ];
 
@@ -30,6 +31,7 @@ const CAPABILITIES: [string, string, string, string][] = [
 function MemberList({ clubId, manage }: { clubId: string; manage: boolean }) {
   const [club, setClub] = useState<Club | null>(null);
   const [members, setMembers] = useState<ClubMember[] | null>(null);
+  const [bans, setBans] = useState<ClubBan[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,13 +42,16 @@ function MemberList({ clubId, manage }: { clubId: string; manage: boolean }) {
         api<Club>(`/api/clubs/${clubId}`),
         api<ClubMember[]>(`/api/clubs/${clubId}/members`),
       ])
-        .then(([c, m]) => {
+        .then(async ([c, m]) => {
+          // 내보낸 회원 목록은 만든 사람만 볼 수 있다
+          const banned = manage && c.data.mine ? (await api<ClubBan[]>(`/api/clubs/${clubId}/bans`)).data : [];
           setClub(c.data);
           setMembers(m.data);
+          setBans(banned);
           setError(null);
         })
         .catch((e: unknown) => setError(errorMessage(e))),
-    [clubId],
+    [clubId, manage],
   );
   useEffect(() => {
     load();
@@ -78,6 +83,14 @@ function MemberList({ clubId, manage }: { clubId: string; manage: boolean }) {
           body: { accountId: m.accountId },
         }),
       `${m.label} 님에게 생성자를 넘겼어요.`,
+    );
+  }
+
+  function remove(m: ClubMember) {
+    if (!window.confirm(`'${m.label}' 님을 모임에서 내보낼까요? 다시 허용하기 전까지는 다시 가입할 수 없어요.`)) return;
+    void act(
+      () => api(`/api/clubs/${clubId}/members/${m.accountId}`, { method: "DELETE" }),
+      `${m.label} 님을 모임에서 내보냈어요.`,
     );
   }
 
@@ -134,7 +147,7 @@ function MemberList({ clubId, manage }: { clubId: string; manage: boolean }) {
       </p>
       {creator && (
         <p className="meta">
-          만든 사람만 모임 운영자를 임명·회수하고 생성자를 넘길 수 있어요.
+          만든 사람만 모임 운영자를 임명·회수하고 생성자를 넘기거나 회원을 내보낼 수 있어요.
         </p>
       )}
       <ul className="member-list">
@@ -196,11 +209,42 @@ function MemberList({ clubId, manage }: { clubId: string; manage: boolean }) {
                 >
                   생성자 넘기기
                 </button>
+                <button type="button" className="danger" disabled={busy} onClick={() => remove(m)}>
+                  내보내기
+                </button>
               </span>
             )}
           </li>
         ))}
       </ul>
+      {creator && bans.length > 0 && (
+        <section aria-labelledby="club-bans-title">
+          <h2 id="club-bans-title">내보낸 회원 {bans.length}명</h2>
+          <p className="meta">다시 허용하면 그 회원이 직접 다시 가입할 수 있어요.</p>
+          <ul className="member-list">
+            {bans.map((b) => (
+              <li key={b.accountId} className="member-row" data-testid="club-ban">
+                <strong>{b.label}</strong>
+                <span className="meta">내보냄 {formatSeoul(b.bannedAt)}</span>
+                <span className="member-actions">
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() =>
+                      void act(
+                        () => api(`/api/clubs/${clubId}/bans/${b.accountId}`, { method: "DELETE" }),
+                        `${b.label} 님이 다시 가입할 수 있어요.`,
+                      )
+                    }>
+                    다시 허용
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

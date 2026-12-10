@@ -98,6 +98,23 @@ public class ClubController {
 		return clubs.setManager(id, accountId, false, user);
 	}
 
+	@DeleteMapping("/api/clubs/{id}/members/{accountId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void removeMember(@PathVariable Long id, @PathVariable Long accountId, @AuthenticationPrincipal SessionUser user) {
+		clubs.removeMember(id, accountId, user);
+	}
+
+	@GetMapping("/api/clubs/{id}/bans")
+	public java.util.List<ClubDtos.BanResponse> bans(@PathVariable Long id, @AuthenticationPrincipal SessionUser user) {
+		return clubs.bans(id, user);
+	}
+
+	@DeleteMapping("/api/clubs/{id}/bans/{accountId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void unban(@PathVariable Long id, @PathVariable Long accountId, @AuthenticationPrincipal SessionUser user) {
+		clubs.unban(id, accountId, user);
+	}
+
 	@PostMapping("/api/clubs/{id}/transfer")
 	public ClubResponse transfer(@PathVariable Long id, @RequestBody ClubDtos.Transfer request,
 			@AuthenticationPrincipal SessionUser user) {
