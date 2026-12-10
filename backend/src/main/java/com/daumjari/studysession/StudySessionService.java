@@ -58,9 +58,16 @@ public class StudySessionService {
 
 	private final ReservationHistoryQuery historyQuery;
 
+	private final com.daumjari.club.ClubRoles clubRoles;
+
+	private final org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate jdbc;
+
 	public StudySessionService(StudySessionRepository sessions, ReservationRepository reservations,
 			WaitlistPromoter promoter, AccountRepository accounts, DemoTrials demoTrials, UsageCounter usage,
-			Clock clock, StudySessionSearchQuery searchQuery, ReservationHistoryQuery historyQuery) {
+			Clock clock, StudySessionSearchQuery searchQuery, ReservationHistoryQuery historyQuery,
+			com.daumjari.club.ClubRoles clubRoles, org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate jdbc) {
+		this.clubRoles = clubRoles;
+		this.jdbc = jdbc;
 		this.historyQuery = historyQuery;
 		this.searchQuery = searchQuery;
 		this.usage = usage;
@@ -159,12 +166,17 @@ public class StudySessionService {
 		if (!request.startsAt().isAfter(now)) {
 			throw new ApiException(ErrorCode.VALIDATION_FAILED);
 		}
+		// 모임 회차는 그 모임의 운영자(만든 사람 포함)만 연다. 모임 행을 공유 잠금해 역할이 바뀌는 중에는 기다린다
+		if (request.clubId() != null && !"MANAGER".equals(clubRoles.role(request.clubId(), creator.id(), true))) {
+			throw new ApiException(ErrorCode.CLUB_SESSION_FORBIDDEN);
+		}
 		// 반복이면 매주 같은 시각으로 한 트랜잭션에 모두 만든다 (하나라도 실패하면 아무것도 남지 않는다)
 		StudySession first = null;
 		for (int week = 0; week < request.weeks(); week++) {
 			StudySession session = StudySession.create(request.title().strip(), request.startsAt().plus(Duration.ofDays(7L * week)),
 					request.location().strip(), request.capacity(), now);
 			session.assignCreator(creator.id());
+			session.linkClub(request.clubId());
 			StudySession saved = sessions.save(session);
 			usage.increment(Metric.SESSION_CREATED, false);
 			if (first == null) {
@@ -282,7 +294,27 @@ public class StudySessionService {
 		return new SessionResponse(session.getId(), session.getTitle(), session.getStartsAt(), session.getLocation(),
 				session.getCapacity(), confirmed, remaining, waiting, statusOf(session, remaining, waiting, now), my,
 				session.isDemo() ? demoTrials.info(session.getDemoTrialId()).orElse(null) : null,
-				canManage(session, viewer), canDelete(session, viewer));
+				canManage(session, viewer), canDelete(session, viewer), clubOf(session, viewer));
+	}
+
+	/** 모임 회차면 모임 이름과 조회자가 그 모임 회원인지. 모임 회차만 묻는다. */
+	private com.daumjari.studysession.SessionDtos.ClubInfo clubOf(StudySession session, SessionUser viewer) {
+		if (session.getClubId() == null) {
+			return null;
+		}
+		return jdbc.queryForObject("""
+				select c.name, exists (select 1 from club_member m where m.club_id = c.id and m.account_id = :viewer) as member
+				from club c where c.id = :club
+				""", new org.springframework.jdbc.core.namedparam.MapSqlParameterSource("club", session.getClubId())
+					.addValue("viewer", viewer.id()),
+				(rs, n) -> new com.daumjari.studysession.SessionDtos.ClubInfo(session.getClubId(), rs.getString("name"),
+						rs.getBoolean("member")));
+	}
+
+	/** 모임 회차 목록 (시작 순). 승인된 모임이 아니면 404. 회차는 누구나 볼 수 있다. */
+	public List<SessionResponse> clubSessions(Long clubId, SessionUser viewer) {
+		clubRoles.role(clubId, viewer.id(), false);
+		return toResponses(sessions.findByClubIdOrderByStartsAtAscIdAsc(clubId), viewer);
 	}
 
 	/** 대기자가 있으면 빈자리가 보여도 대기자 몫이라 FULL 로 본다 (ReservationService.reserve 와 같은 규칙). */

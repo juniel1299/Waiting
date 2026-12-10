@@ -41,13 +41,16 @@ public class ReservationService {
 
 	private final Clock clock;
 
+	private final com.daumjari.club.ClubRoles clubRoles;
+
 	/** 탈퇴 정리 결과: 취소한 신청 수, 함께 삭제한 본인 회차 수 (운영 조치 기록용). */
 	public record Release(int cancelledReservations, int deletedSessions) {
 	}
 
 	public ReservationService(ReservationRepository reservations, StudySessionRepository sessions,
 			AccountRepository accounts, WaitlistPromoter promoter, UsageCounter usage, ReservationHistoryRecorder history,
-			Clock clock) {
+			Clock clock, com.daumjari.club.ClubRoles clubRoles) {
+		this.clubRoles = clubRoles;
 		this.usage = usage;
 		this.history = history;
 		this.reservations = reservations;
@@ -189,9 +192,13 @@ public class ReservationService {
 	}
 
 	/** 일반 계정은 일반 회차만, 데모 방문자는 자기 체험 회차만. 아니면 존재를 드러내지 않고 404. */
+	/** 보이는 회차인지, 모임 회차면 지금 그 모임 회원인지 (모임 회원 행을 공유 잠금해 내보내기·탈퇴와 겹치지 않게). */
 	private void requireVisible(StudySession session, Account account) {
 		if (!session.isVisibleTo(account.getDemoTrialId())) {
 			throw new ApiException(ErrorCode.SESSION_NOT_FOUND);
+		}
+		if (session.getClubId() != null && clubRoles.role(session.getClubId(), account.getId(), true) == null) {
+			throw new ApiException(ErrorCode.CLUB_MEMBERS_ONLY_RESERVATION);
 		}
 	}
 

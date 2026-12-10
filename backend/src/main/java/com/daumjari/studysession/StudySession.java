@@ -40,6 +40,10 @@ public class StudySession {
 	@Column(name = "demo_trial_id")
 	private Long demoTrialId;
 
+	/** 모임 회차면 그 모임 (모임 회원만 예약). */
+	@Column(name = "club_id")
+	private Long clubId;
+
 	protected StudySession() {
 	}
 
@@ -61,6 +65,14 @@ public class StudySession {
 		StudySession session = create(title, startsAt, location, capacity, now);
 		session.demoTrialId = demoTrialId;
 		return session;
+	}
+
+	public void linkClub(Long clubId) {
+		this.clubId = clubId;
+	}
+
+	public Long getClubId() {
+		return clubId;
 	}
 
 	/** 일반 회차는 일반 계정(체험 없음)에게만, 체험 회차는 같은 체험의 계정에게만 보인다. */

@@ -22,6 +22,8 @@ public interface StudySessionRepository extends JpaRepository<StudySession, Long
 	/** 내가 만든 회차. */
 	List<StudySession> findByCreatorAccountIdOrderByStartsAtAscIdAsc(Long creatorAccountId);
 
+	List<StudySession> findByClubIdOrderByStartsAtAscIdAsc(Long clubId);
+
 	@Query("select s.id from StudySession s where s.creatorAccountId = :accountId order by s.id")
 	List<Long> findIdsByCreatorAccountId(@Param("accountId") Long accountId);
 

@@ -15,13 +15,26 @@ async function fillSignup(page: Page, loginId: string, password: string, confirm
   await page.getByRole("button", { name: "가입하기" }).click();
 }
 
+/**
+ * 서버까지 가는 가입. e2e 는 가입 한도 창이 짧아(IP 당 5회) 다른 테스트의 가입과 겹치면 429 가 난다.
+ * 그때는 ApiActor.signup 처럼 창이 끝난 뒤 한 번 다시 보낸다.
+ */
+async function submitSignup(page: Page, loginId: string) {
+  const answered = page.waitForResponse((r) => r.url().endsWith("/api/auth/signup"));
+  await fillSignup(page, loginId, PASSWORD, PASSWORD);
+  const res = await answered;
+  if (res.status() !== 429) return;
+  await page.waitForTimeout((Number(res.headers()["retry-after"]) || 10) * 1000 + 200);
+  await page.getByRole("button", { name: "가입하기" }).click();
+}
+
 test("첫 화면에서 가입 → 로그인 화면으로 안내 → 가입한 계정으로 로그인하면 참가자 화면", async ({ page }) => {
   const loginId = newLoginId();
   await page.goto("/");
   await page.getByRole("link", { name: "회원가입" }).click();
   await expect(page).toHaveURL(/\/signup$/);
 
-  await fillSignup(page, loginId, PASSWORD, PASSWORD);
+  await submitSignup(page, loginId);
   await expect(page).toHaveURL(/\/login/);
   // Next 는 이전 화면을 숨긴 채 남겨 두므로 보이는 칸만 찾는 role 로 고른다
   await expect(page.getByRole("status")).toContainText("가입이 완료됐어요");
@@ -36,11 +49,11 @@ test("첫 화면에서 가입 → 로그인 화면으로 안내 → 가입한 �
 test("이미 있는 아이디면 아이디 칸에 안내한다", async ({ page }) => {
   const loginId = newLoginId();
   await page.goto("/signup");
-  await fillSignup(page, loginId, PASSWORD, PASSWORD);
+  await submitSignup(page, loginId);
   await expect(page).toHaveURL(/\/login/);
 
   await page.goto("/signup");
-  await fillSignup(page, loginId, PASSWORD, PASSWORD);
+  await submitSignup(page, loginId);
   await expect(page.getByLabel("아이디")).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByText("이미 사용 중인 아이디예요")).toBeVisible();
   await expect(page).toHaveURL(/\/signup$/);

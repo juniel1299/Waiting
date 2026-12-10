@@ -60,6 +60,11 @@ public class StudySessionController {
 		return service.get(sessionId, user);
 	}
 
+	@GetMapping("/api/clubs/{clubId}/sessions")
+	public List<SessionResponse> clubSessions(@PathVariable Long clubId, @AuthenticationPrincipal SessionUser user) {
+		return service.clubSessions(clubId, user);
+	}
+
 	@PostMapping("/api/sessions")
 	public ResponseEntity<SessionResponse> create(@Valid @RequestBody CreateSessionRequest request,
 			@AuthenticationPrincipal SessionUser user) {
