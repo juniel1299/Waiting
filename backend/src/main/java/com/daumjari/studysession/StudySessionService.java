@@ -1,6 +1,7 @@
 package com.daumjari.studysession;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -158,12 +159,19 @@ public class StudySessionService {
 		if (!request.startsAt().isAfter(now)) {
 			throw new ApiException(ErrorCode.VALIDATION_FAILED);
 		}
-		StudySession session = StudySession.create(request.title().strip(), request.startsAt(),
-				request.location().strip(), request.capacity(), now);
-		session.assignCreator(creator.id());
-		StudySession saved = sessions.save(session);
-		usage.increment(Metric.SESSION_CREATED, false);
-		return toResponse(saved, 0, 0, null, now, creator);
+		// 반복이면 매주 같은 시각으로 한 트랜잭션에 모두 만든다 (하나라도 실패하면 아무것도 남지 않는다)
+		StudySession first = null;
+		for (int week = 0; week < request.weeks(); week++) {
+			StudySession session = StudySession.create(request.title().strip(), request.startsAt().plus(Duration.ofDays(7L * week)),
+					request.location().strip(), request.capacity(), now);
+			session.assignCreator(creator.id());
+			StudySession saved = sessions.save(session);
+			usage.increment(Metric.SESSION_CREATED, false);
+			if (first == null) {
+				first = saved;
+			}
+		}
+		return toResponse(first, 0, 0, null, now, creator);
 	}
 
 	/** 제목·시작·장소 수정. 생성자만, 시작 전 회차만. */

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
 import { AuthGate } from "@/components/AuthGate";
@@ -23,6 +24,7 @@ export default function MySessionsPage() {
               </Link>
             </div>
             <Suspense fallback={<p>불러오는 중…</p>}>
+              <CreatedNotice />
               <SessionSearchList
                 scope="mine"
                 path="/me/sessions"
@@ -35,6 +37,12 @@ export default function MySessionsPage() {
       }
     </AuthGate>
   );
+}
+
+/** 반복 회차를 만들고 넘어왔을 때 몇 개를 만들었는지 알린다 (?created=N). */
+function CreatedNotice() {
+  const created = Number(useSearchParams().get("created"));
+  return created > 1 ? <p role="status">회차 {created}개를 만들었어요.</p> : null;
 }
 
 function OwnerLinks({ session }: { session: StudySession }) {

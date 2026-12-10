@@ -105,3 +105,25 @@ test("탈퇴 확인 화면은 내가 만든 회차와 그 신청이 함께 삭�
   await expect(page.getByText("내가 만든 회차(지금 1개)와 그 신청(지금 1건)은 함께 삭제되고 복구할 수 없어요")).toBeVisible();
   await Promise.all([owner.dispose(), member.dispose()]);
 });
+
+test("반복을 '매주, 3회'로 고르면 같은 시각으로 매주 3개 회차가 만들어지고 내가 만든 회차에 모두 보인다", async ({ page }) => {
+  const ownerId = newLoginId("rp");
+  await ApiActor.signup(ownerId, PASSWORD);
+  await loginInBrowser(page, ownerId, PASSWORD);
+  await page.goto("/sessions/new");
+  const title = `반복 e2e ${Date.now().toString(36)}`;
+  await page.getByLabel("제목").fill(title);
+  await page.getByLabel("시작 일시 (서울)").fill("2031-04-07T19:30");
+  await page.getByLabel("장소").fill("온라인");
+  await page.getByLabel("정원").fill("4");
+  await page.getByLabel("반복").selectOption({ label: "매주, 3회" });
+  await page.getByRole("button", { name: "회차 만들기" }).click();
+
+  await expect(page).toHaveURL(/\/me\/sessions\?created=3$/);
+  await expect(page.getByRole("status").filter({ hasText: "회차 3개를 만들었어요." })).toBeVisible();
+  const cards = page.getByRole("listitem").filter({ hasText: title });
+  await expect(cards).toHaveCount(3);
+  await expect(cards.filter({ hasText: "2031. 4. 7." })).toHaveCount(1);
+  await expect(cards.filter({ hasText: "2031. 4. 14." })).toHaveCount(1);
+  await expect(cards.filter({ hasText: "2031. 4. 21." })).toHaveCount(1);
+});
