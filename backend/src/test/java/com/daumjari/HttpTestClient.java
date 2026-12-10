@@ -83,8 +83,11 @@ final class HttpTestClient {
 	}
 
 	private void refreshXsrf() throws Exception {
-		http.send(HttpRequest.newBuilder(URI.create(baseUrl + "/api/auth/csrf")).GET().build(),
-				BodyHandlers.discarding());
+		HttpResponse<String> response = http.send(HttpRequest.newBuilder(URI.create(baseUrl + "/api/auth/csrf")).GET().build(),
+				BodyHandlers.ofString());
+		// 쿠키가 없으면 다음 요청에서 원인 없이 NoSuchElementException 이 나므로, 여기서 응답을 담아 실패시킨다
+		boolean hasToken = cookies.getCookieStore().getCookies().stream().anyMatch(c -> c.getName().equals("XSRF-TOKEN"));
+		assertThat(hasToken).as("CSRF 토큰 쿠키 없음: GET /api/auth/csrf → %s %s", response.statusCode(), response.body()).isTrue();
 	}
 
 	private HttpResponse<String> post(String path, String json) throws Exception {

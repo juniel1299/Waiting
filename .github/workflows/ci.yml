@@ -1,0 +1,110 @@
+# CI: PR·main 에서 백엔드 테스트(Testcontainers PostgreSQL)와 프런트 타입·린트·단위 테스트.
+# 브라우저 e2e 는 오래 걸려 main 반영·매일 새벽·수동 실행 때만 돈다. 공개 저장소라 GitHub Actions 는 무료.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 18 * * *" # 매일 03:00 KST
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: 백엔드 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew test --console=plain
+      - name: 실패 보고서
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: backend/build/reports/tests/test
+          retention-days: 7
+
+  frontend:
+    name: 프런트 타입·린트·단위
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # LayoutProps 같은 라우트 타입은 next typegen 이 만든다
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npx eslint src e2e test
+      - run: npm test
+
+  e2e:
+    name: 브라우저 e2e (Chromium)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        # 로컬 개발 기본값(docker-compose.yml)과 같은 시험용 값이며 운영 비밀이 아니다
+        env:
+          POSTGRES_DB: daumjari
+          POSTGRES_USER: daumjari
+          POSTGRES_PASSWORD: daumjari
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U daumjari -d daumjari"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # playwright.config.ts 가 bootRun(local 프로필)과 next 프로덕션 빌드를 띄운다
+      - run: npx playwright test --trace off
+        env:
+          CI: "1"
+      - name: 실패 보고서
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: frontend/playwright-report
+          retention-days: 7
+          if-no-files-found: ignore
