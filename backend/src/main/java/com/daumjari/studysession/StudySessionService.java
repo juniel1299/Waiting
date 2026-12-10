@@ -282,8 +282,28 @@ public class StudySessionService {
 		return reservations.findWithAccountBySessionIdAndStatus(sessionId, ReservationStatus.CONFIRMED)
 			.stream()
 			.map(r -> new RosterEntry(r.getId(), r.getAccount().getId(), r.getAccount().getLoginId(),
-					r.getAccount().getDisplayName(), r.getCreatedAt()))
+					r.getAccount().getDisplayName(), r.getCreatedAt(), r.getAttendance()))
 			.toList();
+	}
+
+	/** 출석 표시: 관리 권한(생성자)만, 시작한 회차의 확정 신청만. */
+	@Transactional
+	public RosterEntry markAttendance(Long sessionId, Long reservationId, com.daumjari.reservation.Attendance value,
+			SessionUser user) {
+		StudySession session = findSession(sessionId);
+		if (!canManage(session, user)) {
+			throw new ApiException(ErrorCode.NOT_SESSION_OWNER);
+		}
+		if (!session.hasStarted(Instant.now(clock))) {
+			throw new ApiException(ErrorCode.ATTENDANCE_BEFORE_START);
+		}
+		Reservation r = reservations.findById(reservationId)
+			.filter(found -> found.getStudySession().getId().equals(sessionId)
+					&& found.getStatus() == ReservationStatus.CONFIRMED)
+			.orElseThrow(() -> new ApiException(ErrorCode.RESERVATION_NOT_FOUND));
+		r.markAttendance(value);
+		return new RosterEntry(r.getId(), r.getAccount().getId(), r.getAccount().getLoginId(),
+				r.getAccount().getDisplayName(), r.getCreatedAt(), r.getAttendance());
 	}
 
 	private SessionResponse toResponse(StudySession session, long confirmed, long waiting, Reservation mine,

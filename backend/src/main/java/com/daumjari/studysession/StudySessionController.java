@@ -89,6 +89,13 @@ public class StudySessionController {
 		return service.roster(sessionId, user);
 	}
 
+	@org.springframework.web.bind.annotation.PutMapping("/api/sessions/{sessionId}/reservations/{reservationId}/attendance")
+	public RosterEntry markAttendance(@PathVariable Long sessionId, @PathVariable Long reservationId,
+			@RequestBody com.daumjari.studysession.SessionDtos.AttendanceRequest request,
+			@AuthenticationPrincipal SessionUser user) {
+		return service.markAttendance(sessionId, reservationId, request.attendance(), user);
+	}
+
 	/** 명단 관리 권한(생성자·운영자)이 있는 회차의 신청별 변경 이력. */
 	@GetMapping("/api/sessions/{sessionId}/reservations/{reservationId}/history")
 	public com.daumjari.reservation.ReservationHistoryQuery.HistoryView reservationHistory(@PathVariable Long sessionId,

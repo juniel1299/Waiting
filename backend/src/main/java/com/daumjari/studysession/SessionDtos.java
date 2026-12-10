@@ -64,7 +64,11 @@ public final class SessionDtos {
 	}
 
 	public record RosterEntry(Long reservationId, Long accountId, String loginId, String displayName,
-			Instant reservedAt) {
+			Instant reservedAt, com.daumjari.reservation.Attendance attendance) {
+	}
+
+	/** 출석 표시. null 이면 표시를 지운다. */
+	public record AttendanceRequest(com.daumjari.reservation.Attendance attendance) {
 	}
 
 }

@@ -6,7 +6,16 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { AuthGate } from "@/components/AuthGate";
 import { HistoryPanel } from "@/components/ReservationHistory";
-import { api, errorMessage, formatSeoul, STATUS_LABEL, type RosterEntry, type StudySession } from "@/lib/api";
+import {
+  api,
+  ATTENDANCE_LABEL,
+  errorMessage,
+  formatSeoul,
+  STATUS_LABEL,
+  type Attendance,
+  type RosterEntry,
+  type StudySession,
+} from "@/lib/api";
 
 /** 회차 관리: 생성자는 명단·정원·삭제, 운영자는 명단·삭제. 권한은 서버가 정하고(다른 회원은 403) 화면은 응답을 따른다. */
 export function Manage() {
@@ -46,6 +55,24 @@ function RosterTable({ sessionId }: { sessionId: string }) {
   const entries = data?.entries ?? null;
   // 명단에서 변경 이력을 펼친 신청 (한 번에 하나)
   const [openHistory, setOpenHistory] = useState<number | null>(null);
+  const [attendanceNotice, setAttendanceNotice] = useState<{ kind: "status" | "alert"; text: string } | null>(null);
+  // 출석은 생성자만, 시작한 회차에서만 표시한다 (서버도 같은 규칙)
+  const canMark = data?.session.canManage === true && data.session.status === "STARTED";
+
+  async function markAttendance(entry: RosterEntry, value: Attendance | null) {
+    try {
+      const res = await api<RosterEntry>(`/api/sessions/${sessionId}/reservations/${entry.reservationId}/attendance`, {
+        method: "PUT",
+        body: { attendance: value },
+      });
+      setData((d) =>
+        d ? { ...d, entries: d.entries.map((e) => (e.reservationId === res.data.reservationId ? res.data : e)) } : d,
+      );
+      setAttendanceNotice({ kind: "status", text: "출석을 저장했어요." });
+    } catch (e) {
+      setAttendanceNotice({ kind: "alert", text: errorMessage(e) });
+    }
+  }
 
   return (
     <>
@@ -100,6 +127,7 @@ function RosterTable({ sessionId }: { sessionId: string }) {
                       <th scope="col">이름</th>
                       <th scope="col">아이디</th>
                       <th scope="col">예약 시각</th>
+                      {data.session.canManage && <th scope="col">출석</th>}
                       <th scope="col">변경 이력</th>
                     </tr>
                   </thead>
@@ -111,6 +139,22 @@ function RosterTable({ sessionId }: { sessionId: string }) {
                           <td>{e.displayName}</td>
                           <td>{e.loginId}</td>
                           <td>{formatSeoul(e.reservedAt)}</td>
+                          {data.session.canManage && (
+                            <td>
+                              {canMark ? (
+                                <select
+                                  aria-label={`${e.displayName} 출석`}
+                                  value={e.attendance ?? ""}
+                                  onChange={(ev) => void markAttendance(e, (ev.target.value || null) as Attendance | null)}>
+                                  <option value="">미표시</option>
+                                  <option value="PRESENT">{ATTENDANCE_LABEL.PRESENT}</option>
+                                  <option value="ABSENT">{ATTENDANCE_LABEL.ABSENT}</option>
+                                </select>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                          )}
                           <td>
                             <button
                               type="button"
@@ -141,6 +185,14 @@ function RosterTable({ sessionId }: { sessionId: string }) {
                   view="manager"
                 />
               ) : null,
+            )}
+            {data.session.canManage && entries.length > 0 && !canMark && (
+              <p className="meta">출석은 회차가 시작된 뒤에 표시할 수 있어요.</p>
+            )}
+            {attendanceNotice && (
+              <p role={attendanceNotice.kind} className={attendanceNotice.kind === "alert" ? "error" : undefined}>
+                {attendanceNotice.text}
+              </p>
             )}
             <p className="meta">
               대기 {data.session.waitingCount}명은 신청 순서대로 자리가 나면 자동으로 확정돼요.
