@@ -2,6 +2,7 @@ package com.daumjari.notification;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,6 +44,20 @@ public class NotificationController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void readAll(@AuthenticationPrincipal SessionUser me) {
 		notifications.readAll(me);
+	}
+
+	/** 내 알림 하나 지우기. 남의 알림·없는 알림은 404. */
+	@DeleteMapping("/api/me/notifications/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void delete(@PathVariable Long id, @AuthenticationPrincipal SessionUser me) {
+		notifications.delete(id, me);
+	}
+
+	/** 읽은 알림 모두 지우기 (안 읽은 알림은 남긴다). */
+	@DeleteMapping("/api/me/notifications/read")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void deleteRead(@AuthenticationPrincipal SessionUser me) {
+		notifications.deleteRead(me);
 	}
 
 	@PostMapping("/api/me/notifications/{id}/open")

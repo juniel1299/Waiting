@@ -115,9 +115,14 @@ class ReservationApiTests extends ApiTestSupport {
 	void operatorCannotReserve() throws Exception {
 		StudySession session = newSession("운영자 회차", STARTS_AT, 3);
 
-		reserve(session, login(newAccount("op", Role.OPERATOR)))
+		MockHttpSession operator = login(newAccount("op", Role.OPERATOR));
+		reserve(session, operator)
 			.andExpect(status().isForbidden())
-			.andExpect(jsonPath("$.code").value("FORBIDDEN"));
+			.andExpect(jsonPath("$.code").value("OPERATOR_CANNOT_RESERVE"))
+			.andExpect(jsonPath("$.message").value("운영자 계정은 회차를 예약하거나 대기 신청할 수 없어요. 참가자 계정으로 이용해 주세요."));
+		mockMvc.perform(withXsrf(post("/api/sessions/{id}/waitlist", session.getId()), operator))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("OPERATOR_CANNOT_RESERVE"));
 	}
 
 	@Test
