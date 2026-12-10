@@ -141,6 +141,15 @@ function MyReservations() {
               </span>
               <div className="card-actions">
                 <HistoryToggle path={`/api/reservations/${r.id}/history`} label={r.sessionTitle} />
+                {r.status === "CONFIRMED" && !verifying && !error && (
+                  // 서버가 text/calendar 로 내려주어 iPhone 에서는 바로 '캘린더에 추가' 화면이 열린다
+                  <a
+                    href={`/api/reservations/${r.id}/calendar.ics`}
+                    className="button-link secondary-link"
+                    aria-label={`${r.sessionTitle} 캘린더에 추가`}>
+                    캘린더에 추가
+                  </a>
+                )}
               </div>
             </li>
           ))}

@@ -675,6 +675,7 @@ limit 3;
 | 알림 목록·읽지 않은 수·읽음·모두 읽음·열기 | ✗ 401 | 본인 것 | 본인 것 (남의 알림은 404 `NOTIFICATION_NOT_FOUND`) |
 
 - **알림 종류:** `PROMOTED`(대기자가 취소·정원 증가로 확정됨, 대상 회차), `MENTION`(글·댓글·답글에서 멘션됨, 대상 글·댓글). 문구는 저장하지 않고 읽을 때 대상의 현재 제목·멘션한 사람의 공개 라벨로 만든다(로그인 아이디 없음).
+- **회차 전날 알림·캘린더 추가 (2026-12, V23):** 10분마다 시작 24시간 안에 든(아직 시작 전) 회차의 확정자에게 `SESSION_REMINDER` 를 신청마다 한 번 남긴다(`REMINDER:{신청}`, 체험 회차·대기자 제외). 내 신청의 확정 건에는 **캘린더에 추가** 버튼이 있고, `GET /api/reservations/{id}/calendar.ics` 가 본인 확정 신청만 iCalendar 파일로 준다(남의 신청·취소·대기 404, 회차에 끝 시각이 없어 시작 시각만). 테스트: [`SessionReminderTests`](backend/src/test/java/com/daumjari/SessionReminderTests.java), e2e `my-reservations.spec.ts` 캘린더 내려받기.
 - **API:** `GET /api/me/notifications`(최신 50건과 `unreadCount`), `GET /api/me/notifications/unread-count`, `POST /api/me/notifications/{id}/read`, `POST /api/me/notifications/read-all`, `POST /api/me/notifications/{id}/open` → `{href}`(`/sessions/{id}` 또는 `/board|notices/{글}#comment-{댓글}`).
 - **같은 트랜잭션·중복 없음:** 승격 알림은 `WaitlistPromoter` 안에서, 멘션 알림은 글·댓글 저장과 같은 트랜잭션에서 쓴다(`Notifier` 는 `Propagation.MANDATORY`). 취소·정원 변경이 롤백되면 알림도 없다([`PromotionRollbackTests`](backend/src/test/java/com/daumjari/PromotionRollbackTests.java), 실제 PostgreSQL). `event_key` 유니크(`PROMOTED:{신청}`, `MENTION:post:{글}:{계정}`, `MENTION:comment:{댓글}:{계정}`)와 `on conflict do nothing` 으로 반복·재시도에도 한 번만 남는다.
 - **멘션 규칙:** 자기 멘션은 알리지 않는다. 고칠 때는 2단계 멘션 동기화가 돌려준 '새로 추가된' 계정에게만 알린다(이미 있던 사람에게 다시 알리지 않음, 지웠다 다시 넣어도 같은 열쇠라 한 번).

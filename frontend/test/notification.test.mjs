@@ -10,6 +10,10 @@ test("승격 알림은 회차 제목으로 확정을 알린다", () => {
   assert.equal(notificationText({ ...base, type: "PROMOTED", sessionTitle: "알고리즘" }), "대기하던 ‘알고리즘’ 회차가 확정됐어요.");
 });
 
+test("전날 알림은 회차 제목으로 곧 시작함을 알린다", () => {
+  assert.equal(notificationText({ ...base, type: "SESSION_REMINDER", sessionTitle: "알고리즘" }), "‘알고리즘’ 회차가 24시간 안에 시작해요.");
+});
+
 test("멘션 알림은 멘션한 사람·글 제목·글인지 댓글인지 알린다", () => {
   const mention = { ...base, type: "MENTION", actor: { label: "새별" }, postTitle: "모임 공지" };
   assert.equal(notificationText(mention), "새별님이 ‘모임 공지’ 글에서 회원님을 언급했어요.");

@@ -43,7 +43,7 @@ test("예약·대기 신청 뒤 메뉴의 '내 신청'에 상태와 함께 보�
   await expect(fullItem.getByTestId("reservation-status")).toHaveText("예약 확정", { timeout: POLL_MS + 5000 });
 
   // 상세와 일치
-  await fullItem.getByRole("link", { name: fullTitle }).click();
+  await fullItem.getByRole("link", { name: fullTitle, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/sessions/${fullId}$`));
   await expect(page.getByTestId("my-reservation")).toHaveText("예약 확정");
 
@@ -119,4 +119,38 @@ test("모바일 머리글의 메뉴 이름은 한 줄로 보이고 가로 넘침
   }
   await page.keyboard.press("Escape");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("확정한 신청은 '캘린더에 추가'로 캘린더 파일을 받고, 대기 신청에는 버튼이 없다", async ({ page }) => {
+  const loginId = newLoginId();
+  const me = await ApiActor.signup(loginId, PASSWORD);
+  const operator = await ApiActor.login("operator");
+  const bob = await ApiActor.login("bob");
+  const openTitle = uniqueTitle("캘린더 확정");
+  const fullTitle = uniqueTitle("캘린더 대기");
+  const openId = await operator.createSession(openTitle, 3);
+  const fullId = await operator.createSession(fullTitle, 1);
+  expect((await bob.reserve(fullId)).status()).toBe(201);
+  expect((await me.reserve(openId)).status()).toBe(201);
+  expect((await me.waitlist(fullId)).status()).toBe(201);
+
+  await loginInBrowser(page, loginId, PASSWORD);
+  await page.goto("/me/reservations");
+  const openItem = page.getByRole("listitem").filter({ hasText: openTitle });
+  const fullItem = page.getByRole("listitem").filter({ hasText: fullTitle });
+  await expect(fullItem.getByTestId("reservation-status")).toHaveText("대기 1번");
+  await expect(fullItem.getByRole("link", { name: /캘린더에 추가/ })).toHaveCount(0);
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    openItem.getByRole("link", { name: `${openTitle} 캘린더에 추가` }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^daumjari-\d+\.ics$/);
+  const chunks: Buffer[] = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);
+  const ics = Buffer.concat(chunks).toString("utf8").replace(/\r\n /g, "");
+  expect(ics).toContain("BEGIN:VEVENT");
+  expect(ics).toContain(`SUMMARY:${openTitle}`);
+
+  await Promise.all([me.dispose(), operator.dispose(), bob.dispose()]);
 });
