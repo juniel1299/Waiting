@@ -1,12 +1,14 @@
 package com.daumjari.notification;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Collection;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,9 @@ public class Notifier {
 			values (:recipient, :type, :actor, :session, :post, :comment, :club, :key, :now)
 			on conflict (event_key) do nothing
 			""";
+
+	/** 회차 전날 알림을 보내기 시작하는 시점: 시작 24시간 전. */
+	private static final Duration REMIND_BEFORE = Duration.ofHours(24);
 
 	private final NamedParameterJdbcTemplate jdbc;
 
@@ -93,6 +98,28 @@ public class Notifier {
 			.addValue("club", null)
 			.addValue("key", key)
 			.addValue("now", Instant.now(clock).atOffset(ZoneOffset.UTC));
+	}
+
+	/**
+	 * 시작 24시간 안에 든(아직 시작 전) 회차의 확정자에게 전날 알림, 10분마다. 체험 회차는 빼고, 신청마다 한 번만 남는다.
+	 * 확정이 시작 직전에 됐으면 다음 실행 때 바로 알린다.
+	 */
+	@Scheduled(fixedDelayString = "PT10M", initialDelayString = "PT2M")
+	public void remindUpcomingSessions() {
+		remindUpcoming(Instant.now(clock));
+	}
+
+	/** 전날 알림 한 번 실행 (예약 작업과 테스트가 함께 쓴다). 여러 인스턴스가 함께 돌아도 event_key 로 한 번만 남는다. */
+	public int remindUpcoming(Instant now) {
+		return jdbc.update("""
+				insert into notification (recipient_account_id, type, session_id, event_key, created_at)
+				select r.account_id, 'SESSION_REMINDER', s.id, 'REMINDER:' || r.id, :now
+				from reservation r join study_session s on s.id = r.study_session_id
+				where r.status = 'CONFIRMED' and s.demo_trial_id is null
+				  and s.starts_at > :now and s.starts_at <= :until
+				on conflict (event_key) do nothing
+				""", new MapSqlParameterSource("now", now.atOffset(ZoneOffset.UTC))
+				.addValue("until", now.plus(REMIND_BEFORE).atOffset(ZoneOffset.UTC)));
 	}
 
 }

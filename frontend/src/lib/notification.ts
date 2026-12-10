@@ -1,6 +1,6 @@
 // 알림함 응답 계약은 README "커뮤니티 3단계 · 알림 API" 와 맞춘다.
 
-export type NotificationType = "PROMOTED" | "MENTION" | "CLUB_APPROVED" | "CLUB_REJECTED" | "FEEDBACK_STATUS" | "ERROR_ALERT";
+export type NotificationType = "PROMOTED" | "SESSION_REMINDER" | "MENTION" | "CLUB_APPROVED" | "CLUB_REJECTED" | "FEEDBACK_STATUS" | "ERROR_ALERT";
 
 export interface NotificationItem {
   id: number;
@@ -38,6 +38,7 @@ export function notificationText(n: NotificationItem): string {
   if (n.type === "ERROR_ALERT") return `새 오류가 생겼어요: ${n.errorMessage ?? "에러 로그를 확인해 주세요"}`;
   if (n.type === "CLUB_APPROVED") return `‘${n.clubName ?? "모임"}’ 모임 신청이 승인됐어요.`;
   if (n.type === "CLUB_REJECTED") return `‘${n.clubName ?? "모임"}’ 모임 신청이 반려됐어요. 사유를 확인해 주세요.`;
+  if (n.type === "SESSION_REMINDER") return `‘${n.sessionTitle ?? "회차"}’ 회차가 24시간 안에 시작해요.`;
   if (n.type === "PROMOTED") {
     return `대기하던 ‘${n.sessionTitle ?? "회차"}’ 회차가 확정됐어요.`;
   }

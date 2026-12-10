@@ -1,8 +1,11 @@
 package com.daumjari.reservation;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,9 +26,12 @@ public class ReservationController {
 
 	private final ReservationHistoryQuery history;
 
-	public ReservationController(ReservationService service, ReservationHistoryQuery history) {
+	private final ReservationCalendar calendar;
+
+	public ReservationController(ReservationService service, ReservationHistoryQuery history, ReservationCalendar calendar) {
 		this.service = service;
 		this.history = history;
+		this.calendar = calendar;
 	}
 
 	/** 새로 확정하면 201, 이미 활성 신청이 있으면 그 신청을 200 으로 돌려준다. */
@@ -57,6 +63,17 @@ public class ReservationController {
 	public HistoryView history(@PathVariable Long reservationId, @AuthenticationPrincipal SessionUser user) {
 		return history.ofOwn(reservationId, user.id())
 			.orElseThrow(() -> new com.daumjari.common.ApiException(com.daumjari.common.ErrorCode.RESERVATION_NOT_FOUND));
+	}
+
+	/** 본인의 확정 신청을 캘린더 파일로. 남의 신청·취소·대기 신청은 404. */
+	@GetMapping("/api/reservations/{reservationId}/calendar.ics")
+	public ResponseEntity<String> calendar(@PathVariable Long reservationId, @AuthenticationPrincipal SessionUser user) {
+		String ics = calendar.ofOwnConfirmed(reservationId, user.id())
+			.orElseThrow(() -> new com.daumjari.common.ApiException(com.daumjari.common.ErrorCode.RESERVATION_NOT_FOUND));
+		return ResponseEntity.ok()
+			.contentType(new MediaType("text", "calendar", StandardCharsets.UTF_8))
+			.header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"daumjari-" + reservationId + ".ics\"")
+			.body(ics);
 	}
 
 	@GetMapping("/api/me/reservations")

@@ -61,7 +61,7 @@ test("상세로 돌아오면 응답 전에는 '최신 상태 확인 중…' 과 
   const seen = await recordVisibleMyReservation(page);
   const requests = detailRequests(page, sid);
 
-  await item.getByRole("link", { name: title }).click();
+  await item.getByRole("link", { name: title, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/sessions/${sid}$`));
   await expect(page.getByRole("status").filter({ hasText: "최신 상태 확인 중…" })).toBeVisible();
   await expect(page.getByTestId("my-reservation")).toHaveText("확인 중…");
@@ -88,7 +88,7 @@ test("돌아왔을 때 조회가 실패하면 오류와 '다시 시도' 를 보�
     }
   });
 
-  await item.getByRole("link", { name: title }).click();
+  await item.getByRole("link", { name: title, exact: true }).click();
   const alert = page.getByRole("alert").filter({ hasText: "최신 상태를 확인하지 못했어요" });
   await expect(alert).toBeVisible();
   await expect(page.getByTestId("my-reservation")).not.toHaveText("대기 1번");
@@ -117,7 +117,7 @@ test("먼저 보낸 조회가 늦게 도착해도 나중 조회의 최신 상태
   });
   const seen = await recordVisibleMyReservation(page);
 
-  await item.getByRole("link", { name: title }).click();
+  await item.getByRole("link", { name: title, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/sessions/${sid}$`));
   // 탭 복귀 조회(두 번째 요청)를 바로 일으킨다
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
@@ -143,7 +143,7 @@ test("'내 신청' 으로 돌아와도 응답 전에는 옛 상태 대신 확인
   const item = page.getByRole("listitem").filter({ hasText: title });
   await expect(item.getByTestId("reservation-status")).toHaveText("대기 1번");
 
-  await item.getByRole("link", { name: title }).click();
+  await item.getByRole("link", { name: title, exact: true }).click();
   expect((await bob.cancel(held.id)).status()).toBe(200);
   await expect(page.getByTestId("my-reservation")).toHaveText("예약 확정", { timeout: POLL_MS + 5000 });
 

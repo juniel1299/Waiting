@@ -44,7 +44,7 @@ test("대기 신청 → 다른 참가자 취소 → 자동 확정 뒤, 내 신�
     await expect(entries.nth(0).locator("time")).toHaveText(TIME);
 
     // 상세로 갔다가 돌아와도 내 신청이 그대로 보인다(기존 상세 복귀 동작)
-    await card.getByRole("link", { name: title }).click();
+    await card.getByRole("link", { name: title, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/sessions/${sessionId}$`));
     await page.goBack();
     await expect(page.locator(".cards .card").filter({ hasText: title }).getByTestId("reservation-status")).toHaveText("예약 확정");
