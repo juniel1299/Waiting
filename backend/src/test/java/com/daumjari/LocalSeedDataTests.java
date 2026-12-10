@@ -43,6 +43,9 @@ class LocalSeedDataTests {
 	@Autowired
 	PasswordEncoder passwordEncoder;
 
+	@Autowired
+	org.springframework.jdbc.core.JdbcTemplate jdbc;
+
 	@Test
 	void seedsOperatorParticipantsAndSessions() {
 		List<Account> all = accounts.findAll();
@@ -54,6 +57,13 @@ class LocalSeedDataTests {
 		List<Long> remaining = sessions.findAll().stream().map(this::remainingSeats).toList();
 		assertThat(remaining).anyMatch(r -> r > 1);
 		assertThat(remaining).contains(1L);
+	}
+
+	/** 새 DB 에서도 참가자가 표시 이름 그대로 닉네임을 가져, 화면·e2e 가 "밥" 같은 이름으로 회원을 찾을 수 있다. */
+	@Test
+	void seededParticipantsHaveTheirDisplayNameAsNickname() {
+		assertThat(jdbc.queryForList("select nickname from account where login_id in ('alice', 'bob', 'carol') order by login_id",
+				String.class)).containsExactly("앨리스", "밥", "캐롤");
 	}
 
 	@Test

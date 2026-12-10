@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,8 +41,11 @@ public class LocalSeedData implements ApplicationRunner {
 
 	private final PasswordEncoder passwordEncoder;
 
+	private final JdbcTemplate jdbc;
+
 	public LocalSeedData(AccountRepository accounts, StudySessionRepository sessions,
-			ReservationRepository reservations, PasswordEncoder passwordEncoder) {
+			ReservationRepository reservations, PasswordEncoder passwordEncoder, JdbcTemplate jdbc) {
+		this.jdbc = jdbc;
 		this.accounts = accounts;
 		this.sessions = sessions;
 		this.reservations = reservations;
@@ -62,6 +66,9 @@ public class LocalSeedData implements ApplicationRunner {
 		Account alice = accounts.save(Account.create("alice", hash, "앨리스", Role.PARTICIPANT, now));
 		accounts.save(Account.create("bob", hash, "밥", Role.PARTICIPANT, now));
 		Account carol = accounts.save(Account.create("carol", hash, "캐롤", Role.PARTICIPANT, now));
+		// V17 이 기존 회원에게 했듯 표시 이름을 닉네임으로 (새 DB 에서는 마이그레이션 뒤에 만들어져 비어 있다)
+		accounts.flush();
+		jdbc.update("update account set nickname = display_name where login_id in ('alice', 'bob', 'carol')");
 
 		// 19:00 KST = 10:00 UTC
 		Instant today1900Kst = now.truncatedTo(ChronoUnit.DAYS).plus(10, ChronoUnit.HOURS);
