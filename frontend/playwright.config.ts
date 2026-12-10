@@ -13,7 +13,8 @@ export default defineConfig({
   testDir: "./e2e",
   workers: 1,
   retries: 0,
-  reporter: "list",
+  // CI 에서는 실패 원인을 받아 볼 수 있게 HTML 보고서도 남긴다(.github/workflows/ci.yml 이 올림)
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${FRONTEND_PORT}`,
     trace: "off",
