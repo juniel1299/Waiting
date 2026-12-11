@@ -80,6 +80,27 @@ class AttendanceApiTests extends ApiTestSupport {
 		mark(owner, reservation, "LATE").andExpect(status().isBadRequest());
 	}
 
+	@Test
+	void rosterShowsEachParticipantsAbsencesAcrossAllSessions() throws Exception {
+		start();
+		mockMvc.perform(get("/api/sessions/{id}/roster", session).session(owner)).andExpect(jsonPath("$[0].absenceCount").value(0));
+
+		mark(owner, reservation, "ABSENT").andExpect(status().isOk()).andExpect(jsonPath("$.absenceCount").value(1));
+
+		// 다른 사람이 만든 다음 회차의 명단에서도 이 참가자의 결석 횟수가 보인다
+		MockHttpSession otherOwner = login(newAccount("att-other-owner", Role.PARTICIPANT));
+		long next = idOf(mockMvc.perform(withXsrf(post("/api/sessions"), otherOwner).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"title\":\"다음 회차\",\"startsAt\":\"%s\",\"location\":\"온라인\",\"capacity\":3}"
+				.formatted(Instant.now().plus(2, ChronoUnit.DAYS)))));
+		mockMvc.perform(withXsrf(post("/api/sessions/{id}/reservations", next), member)).andExpect(status().isCreated());
+		mockMvc.perform(get("/api/sessions/{id}/roster", next).session(otherOwner))
+			.andExpect(jsonPath("$[0].absenceCount").value(1));
+
+		mark(owner, reservation, "PRESENT").andExpect(status().isOk());
+		mockMvc.perform(get("/api/sessions/{id}/roster", next).session(otherOwner))
+			.andExpect(jsonPath("$[0].absenceCount").value(0));
+	}
+
 	private void start() {
 		jdbc.update("update study_session set starts_at = ? where id = ?",
 				Timestamp.from(Instant.now().minus(1, ChronoUnit.HOURS)), session);
