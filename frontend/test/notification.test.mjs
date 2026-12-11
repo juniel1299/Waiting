@@ -12,6 +12,10 @@ test("승격 알림은 회차 제목으로 확정을 알린다", () => {
 
 test("전날 알림은 회차 제목으로 곧 시작함을 알린다", () => {
   assert.equal(notificationText({ ...base, type: "SESSION_REMINDER", sessionTitle: "알고리즘" }), "‘알고리즘’ 회차가 24시간 안에 시작해요.");
+  assert.equal(
+    notificationText({ ...base, type: "CLUB_SESSION", clubName: "책모임", sessionTitle: "3월 정기" }),
+    "‘책모임’ 모임에 새 회차가 열렸어요: ‘3월 정기’",
+  );
 });
 
 test("멘션 알림은 멘션한 사람·글 제목·글인지 댓글인지 알린다", () => {
