@@ -58,6 +58,10 @@ public class ClubService {
 
 	private static final String FROM = " from club c join account a on a.id = c.creator_account_id ";
 
+	/** 체험 모임은 같은 체험의 계정에게만 보인다 (ClubRoles 와 같은 규칙). :viewer 가 필요하다. */
+	private static final String VISIBLE_TRIAL = "(c.demo_trial_id is null or c.demo_trial_id = "
+			+ "(select demo_trial_id from account where id = :viewer))";
+
 	record Row(Long id, String name, String intro, String place, Mode mode, Status status, String rejectReason,
 			long version, Long creatorId, String creatorLabel, long memberCount, String myRole, boolean banned,
 			Instant submittedAt, Instant decidedAt) {
@@ -100,6 +104,7 @@ public class ClubService {
 	private ClubPage page(String where, String q, String page, String size, String order, SessionUser viewer) {
 		Search search = Search.parse(q, null, page, size);
 		MapSqlParameterSource params = new MapSqlParameterSource("viewer", viewer.id());
+		where += " and " + VISIBLE_TRIAL;
 		if (!search.keyword().isEmpty()) {
 			params.addValue("pattern", "%" + search.keyword().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
 			where += " and (c.name ilike :pattern escape '\\' or c.intro ilike :pattern escape '\\')";
@@ -392,7 +397,7 @@ public class ClubService {
 			return Optional.empty();
 		}
 		return jdbc
-			.query("select " + COLUMNS + FROM + "where c.id = :id", params, ClubService::row)
+			.query("select " + COLUMNS + FROM + "where c.id = :id and " + VISIBLE_TRIAL, params, ClubService::row)
 			.stream()
 			.findFirst();
 	}

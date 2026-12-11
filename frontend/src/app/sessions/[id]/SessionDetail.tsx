@@ -277,6 +277,9 @@ function Detail({ sessionId, demoVisitor, operator }: { sessionId: string; demoV
             >
               샘플 참가자 취소
             </button>
+            <Link href="/clubs" className="button-link secondary-link">
+              체험 모임 가 보기
+            </Link>
             <DemoStartButton label="처음부터 다시 체험" className="secondary" />
           </div>
         </section>

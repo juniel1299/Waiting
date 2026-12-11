@@ -100,6 +100,10 @@ public class ClubPhotoService {
 	}
 
 	public Photo upload(Long clubId, byte[] original, SessionUser user) {
+		// 사진은 DB 에 저장된다: 체험 계정은 올릴 수 없다 (체험 모임에서는 채팅만 써 본다)
+		if (user.isDemo()) {
+			throw new ApiException(ErrorCode.DEMO_PHOTO_FORBIDDEN);
+		}
 		if (original == null || original.length == 0) {
 			throw new ApiException(ErrorCode.PHOTO_INVALID);
 		}

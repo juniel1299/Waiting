@@ -27,7 +27,9 @@ public class ClubRoles {
 	/** 승인된 모임에서 이 계정의 역할(MANAGER·MEMBER), 회원이 아니면 null. 모임이 없거나 승인 전이면 404. */
 	public String role(Long clubId, Long accountId, boolean lock) {
 		MapSqlParameterSource params = new MapSqlParameterSource("club", clubId).addValue("account", accountId);
-		if (jdbc.queryForList("select id from club where id = :club and status = 'APPROVED'" + (lock ? " for share" : ""), params,
+		// 체험 모임은 같은 체험의 계정에게만 보인다 (일반 계정·익명에게는 없는 모임)
+		if (jdbc.queryForList("select id from club where id = :club and status = 'APPROVED' and (demo_trial_id is null "
+				+ "or demo_trial_id = (select demo_trial_id from account where id = :account))" + (lock ? " for share" : ""), params,
 				Long.class).isEmpty()) {
 			throw new ApiException(ErrorCode.CLUB_NOT_FOUND);
 		}

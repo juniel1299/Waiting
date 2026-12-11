@@ -49,7 +49,7 @@ export function ClubList({ me }: { me: Me }) {
           </Link>
         )}
       </div>
-      {me.demo && <p className="meta">체험 중에는 승인된 모임 소개를 보기만 할 수 있어요.</p>}
+      {me.demo && <p className="meta">체험 중에는 ‘체험 모임’에서 채팅을 써 볼 수 있어요. 다른 모임은 소개만 볼 수 있어요.</p>}
       <form role="search" aria-label="모임 검색" className="search-form" onSubmit={submit}>
         <div className="search-row">
           <div className="field grow">

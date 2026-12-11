@@ -69,8 +69,41 @@ public class DemoTrials {
 				+ expired + ")) or account_id in (select id from account where demo_trial_id in (" + expired + "))",
 				cutoff, cutoff);
 		jdbc.update("delete from study_session where demo_trial_id in (" + expired + ")", cutoff);
+		// 체험 모임(회원·채팅·글은 모임과 함께 지워진다)은 계정보다 먼저 지운다 (모임 생성자가 체험 계정)
+		jdbc.update("delete from club where demo_trial_id in (" + expired + ")", cutoff);
 		jdbc.update("delete from account where demo_trial_id in (" + expired + ")", cutoff);
 		return jdbc.update("delete from demo_trial where expires_at <= ?", cutoff);
+	}
+
+	/**
+	 * 체험 모임: 샘플 참가자 1이 만든 승인된 모임에 샘플 2명과 방문자가 회원으로 있고, 샘플 채팅 2개가 있다.
+	 * 닉네임은 계정 id 를 붙여 유일하게 한다 (채팅·글 작성자 표시용).
+	 */
+	public long createClub(long trialId, long visitorId, List<Long> sampleIds, Instant now) {
+		OffsetDateTime at = utc(now);
+		jdbc.update("update account set nickname = ? || id where id = ?", "체험 방문자", visitorId);
+		for (int i = 0; i < sampleIds.size(); i++) {
+			jdbc.update("update account set nickname = ? || id where id = ?", "샘플" + (i + 1) + "_", sampleIds.get(i));
+		}
+		long clubId = jdbc.queryForObject("""
+				insert into club (name, intro, place, mode, status, creator_account_id, created_at, submitted_at, decided_at, demo_trial_id)
+				values ('체험 모임 · 함께 공부해요', '데모 체험용 모임이에요. 채팅을 보내 보세요. 체험이 끝나면 모임과 대화가 함께 지워져요.',
+				        '온라인', 'ONLINE', 'APPROVED', ?, ?, ?, ?, ?) returning id
+				""", Long.class, sampleIds.get(0), at, at, at, trialId);
+		jdbc.update("insert into club_member (club_id, account_id, role, joined_at) values (?, ?, 'MANAGER', ?)", clubId,
+				sampleIds.get(0), at);
+		for (long member : List.of(sampleIds.get(1), visitorId)) {
+			jdbc.update("insert into club_member (club_id, account_id, role, joined_at) values (?, ?, 'MEMBER', ?)", clubId,
+					member, at);
+		}
+		String[] lines = { "체험 모임에 오신 걸 환영해요!", "이번 주 스터디는 온라인으로 해요. 인사 남겨 주세요." };
+		for (int i = 0; i < lines.length; i++) {
+			jdbc.update("""
+					insert into club_chat_message (club_id, author_account_id, body, seq, created_at)
+					values (?, ?, ?, nextval('club_chat_seq'), ?)
+					""", clubId, sampleIds.get(i), lines[i], at);
+		}
+		return clubId;
 	}
 
 	private static OffsetDateTime utc(Instant instant) {

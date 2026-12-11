@@ -82,14 +82,18 @@ public class DemoService {
 				now.plus(7, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS), "온라인 체험룸", SAMPLE_SEATS, trialId,
 				now));
 		Reservation first = null;
+		java.util.List<Long> sampleIds = new java.util.ArrayList<>();
 		for (int i = 1; i <= SAMPLE_SEATS; i++) {
 			Account sample = accounts.save(Account.demo("demo-" + tag + "-s" + i, "샘플 참가자 " + i, trialId, now));
+			sampleIds.add(sample.getId());
 			Reservation reservation = reservations.save(Reservation.confirm(session, sample, now));
 			if (first == null) {
 				first = reservation;
 			}
 		}
 		trials.designateSample(trialId, first.getId());
+		accounts.flush();
+		trials.createClub(trialId, visitor.getId(), sampleIds, now);
 
 		SessionUser user = new SessionUser(visitor.getId(), visitor.getLoginId(), visitor.getDisplayName(),
 				visitor.getRole(), trialId);
