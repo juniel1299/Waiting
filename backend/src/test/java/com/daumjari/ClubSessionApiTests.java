@@ -75,6 +75,24 @@ class ClubSessionApiTests extends ApiTestSupport {
 	}
 
 	@Test
+	void openingAClubSessionNotifiesOtherMembersOncePerRequest() throws Exception {
+		mockMvc.perform(withXsrf(post("/api/sessions"), creatorSession).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"title\":\"주간 모임\",\"startsAt\":\"%s\",\"location\":\"온라인\",\"capacity\":5,\"clubId\":%d,\"repeatWeeks\":3}"
+				.formatted(STARTS_AT, club)))
+			.andExpect(status().isCreated());
+
+		mockMvc.perform(get("/api/me/notifications").session(memberSession))
+			.andExpect(jsonPath("$.items.length()").value(1))
+			.andExpect(jsonPath("$.items[0].type").value("CLUB_SESSION"))
+			.andExpect(jsonPath("$.items[0].sessionTitle").value("주간 모임"))
+			.andExpect(jsonPath("$.items[0].clubName").value(clubName));
+		mockMvc.perform(get("/api/me/notifications").session(creatorSession))
+			.andExpect(jsonPath("$.items[?(@.type == 'CLUB_SESSION')]").isEmpty());
+		mockMvc.perform(get("/api/me/notifications").session(outsiderSession))
+			.andExpect(jsonPath("$.items.length()").value(0));
+	}
+
+	@Test
 	void onlyClubMembersReserveOrWaitAndEveryoneSeesTheClub() throws Exception {
 		long session = id(create(creatorSession, club, 1));
 

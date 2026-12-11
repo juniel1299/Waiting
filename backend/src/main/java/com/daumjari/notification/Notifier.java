@@ -83,6 +83,17 @@ public class Notifier {
 			.addValue("feedback", feedbackId));
 	}
 
+	/** 모임 회차가 열렸다: 연 사람을 뺀 모임 회원 모두에게. 첫 회차 id 가 사건 열쇠라 반복 회차도 한 번만 알린다. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void clubSessionOpened(Long clubId, Long sessionId, Long actorId) {
+		jdbc.update("""
+				insert into notification (recipient_account_id, type, actor_account_id, session_id, event_key, created_at)
+				select m.account_id, 'CLUB_SESSION', :actor, :session, 'CLUB_SESSION:' || :session || ':' || m.account_id, :now
+				from club_member m where m.club_id = :club and m.account_id <> :actor
+				on conflict (event_key) do nothing
+				""", params(null, "CLUB_SESSION", actorId, null).addValue("session", sessionId).addValue("club", clubId));
+	}
+
 	/** 탈퇴: 계정 행은 익명화되어 남으므로 받은 알림은 여기서 지운다. */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public void forgetRecipient(Long accountId) {

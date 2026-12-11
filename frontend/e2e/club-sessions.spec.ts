@@ -36,6 +36,13 @@ test("모임 안 '회차' 탭에서 모임 회차를 열면 회원은 예약하�
   const bobContext = await browser.newContext();
   const bobPage = await bobContext.newPage();
   await loginInBrowser(bobPage, "bob");
+  await bobPage.goto("/me/notifications");
+  await bobPage
+    .getByRole("listitem")
+    .filter({ hasText: `‘${clubName}’ 모임에 새 회차가 열렸어요: ‘${title}’` })
+    .getByRole("button", { name: "열기" })
+    .click();
+  await expect(bobPage).toHaveURL(new RegExp(`${sessionPath}$`));
   await bobPage.goto(sessionPath);
   await expect(bobPage.getByText(clubName)).toBeVisible();
   await bobPage.getByRole("button", { name: "예약하기" }).click();

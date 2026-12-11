@@ -73,7 +73,7 @@ public class NotificationService {
 				from notification n
 				left join study_session s on s.id = n.session_id
 				left join board_post p on p.id = n.post_id
-				left join club cl on cl.id = n.club_id
+				left join club cl on cl.id = coalesce(n.club_id, s.club_id)
 				left join feedback fb on fb.id = n.feedback_id
 				left join error_group eg on eg.id = n.error_group_id
 				left join account act on act.id = n.actor_account_id

@@ -60,12 +60,16 @@ public class StudySessionService {
 
 	private final com.daumjari.club.ClubRoles clubRoles;
 
+	private final com.daumjari.notification.Notifier notifier;
+
 	private final org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate jdbc;
 
 	public StudySessionService(StudySessionRepository sessions, ReservationRepository reservations,
 			WaitlistPromoter promoter, AccountRepository accounts, DemoTrials demoTrials, UsageCounter usage,
 			Clock clock, StudySessionSearchQuery searchQuery, ReservationHistoryQuery historyQuery,
-			com.daumjari.club.ClubRoles clubRoles, org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate jdbc) {
+			com.daumjari.club.ClubRoles clubRoles, org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate jdbc,
+			com.daumjari.notification.Notifier notifier) {
+		this.notifier = notifier;
 		this.clubRoles = clubRoles;
 		this.jdbc = jdbc;
 		this.historyQuery = historyQuery;
@@ -182,6 +186,9 @@ public class StudySessionService {
 			if (first == null) {
 				first = saved;
 			}
+		}
+		if (request.clubId() != null) {
+			notifier.clubSessionOpened(request.clubId(), first.getId(), creator.id());
 		}
 		return toResponse(first, 0, 0, null, now, creator);
 	}
