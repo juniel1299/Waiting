@@ -271,7 +271,45 @@ class DemoApiTests extends ApiTestSupport {
 		assertThat(count("select count(*) from demo_trial where id = ?", trialId)).isZero();
 		assertThat(count("select count(*) from account where demo_trial_id = ?", trialId)).isZero();
 		assertThat(count("select count(*) from study_session where demo_trial_id = ?", trialId)).isZero();
+		assertThat(count("select count(*) from club where demo_trial_id = ?", trialId)).isZero();
 		assertThat(count("select count(*) from reservation where study_session_id = ?", trial.sessionId())).isZero();
+	}
+
+	// --- 체험 모임 ---
+
+	@Test
+	void visitorGetsAPrivateSampleClubWithChatThatOthersCannotSee() throws Exception {
+		Trial trial = startTrial();
+		long club = count("select c.id from club c join study_session s on s.demo_trial_id = c.demo_trial_id where s.id = ?",
+				trial.sessionId());
+
+		mockMvc.perform(get("/api/clubs/{id}", club).session(trial.visitor()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.joined").value(true));
+		mockMvc.perform(get("/api/clubs").session(trial.visitor()))
+			.andExpect(jsonPath("$.items[*].id", hasItem((int) club)));
+		mockMvc.perform(get("/api/clubs/{id}/chat", club).session(trial.visitor()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.items.length()").value(2));
+		mockMvc.perform(withXsrf(post("/api/clubs/{id}/chat", club), trial.visitor()).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"body\":\"체험으로 인사해요\"}"))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.author.label").value(org.hamcrest.Matchers.startsWith("체험 방문자")));
+
+		// 사진은 DB 에 저장되므로 체험에서는 올릴 수 없다
+		mockMvc.perform(withXsrf(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/clubs/{id}/photos", club)
+			.file(new org.springframework.mock.web.MockMultipartFile("file", "a.png", "image/png", new byte[] { 1, 2, 3 })),
+				trial.visitor()))
+			.andExpect(status().isForbidden());
+
+		MockHttpSession member = login(newAccount("demo-club-outsider", Role.PARTICIPANT));
+		Trial other = startTrial();
+		for (MockHttpSession outsider : new MockHttpSession[] { member, other.visitor() }) {
+			mockMvc.perform(get("/api/clubs/{id}", club).session(outsider)).andExpect(status().isNotFound());
+			mockMvc.perform(get("/api/clubs/{id}/chat", club).session(outsider)).andExpect(status().isNotFound());
+			mockMvc.perform(get("/api/clubs").session(outsider))
+				.andExpect(jsonPath("$.items[*].id", not(hasItem((int) club))));
+		}
 	}
 
 	// --- 남용 제한 ---

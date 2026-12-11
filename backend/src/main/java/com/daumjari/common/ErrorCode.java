@@ -21,6 +21,7 @@ public enum ErrorCode {
 	PROXY_REQUIRED(HttpStatus.FORBIDDEN, "프런트 프록시를 거친 요청만 받습니다."),
 	DEMO_NOT_FOUND(HttpStatus.NOT_FOUND, "진행 중인 데모 체험이 없습니다."),
 	DEMO_EXPIRED(HttpStatus.GONE, "데모 체험 시간이 끝났습니다. 다시 체험해 주세요."),
+	DEMO_PHOTO_FORBIDDEN(HttpStatus.FORBIDDEN, "체험 중에는 사진을 올릴 수 없어요. 가입하면 모임 사진첩을 쓸 수 있어요."),
 	CAPACITY_BELOW_CONFIRMED(HttpStatus.CONFLICT, "현재 확정 인원보다 적게 정원을 줄일 수 없습니다."),
 	ACCOUNT_SUSPENDED(HttpStatus.FORBIDDEN, "이용이 정지된 계정입니다. 운영자에게 문의해 주세요."),
 	ACCOUNT_NOT_FOUND(HttpStatus.NOT_FOUND, "계정을 찾을 수 없습니다."),

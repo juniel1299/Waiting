@@ -42,7 +42,7 @@ public class FavoriteController {
 
 	private static final String VISIBLE_SESSION = "select id from study_session where id = :target and demo_trial_id is null";
 
-	private static final String VISIBLE_CLUB = "select id from club where id = :target and status = 'APPROVED'";
+	private static final String VISIBLE_CLUB = "select id from club where id = :target and status = 'APPROVED' and demo_trial_id is null";
 
 	private final NamedParameterJdbcTemplate jdbc;
 

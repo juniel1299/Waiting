@@ -107,7 +107,7 @@ test("데모 방문자는 승인된 모임 소개만 보고 가입·신청 버�
   await expect(nav(page).getByRole("link", { name: "모임 목록" })).not.toHaveAttribute("aria-current", "page");
   await expect(nav(page).getByRole("link", { name: "내 모임" })).toHaveCount(0);
   await nav(page).getByRole("link", { name: "모임 목록" }).click();
-  await expect(page.getByText("체험 중에는 승인된 모임 소개를 보기만 할 수 있어요.")).toBeVisible();
+  await expect(page.getByText("체험 중에는 ‘체험 모임’에서 채팅을 써 볼 수 있어요. 다른 모임은 소개만 볼 수 있어요.")).toBeVisible();
   await expect(page.getByRole("link", { name: "모임 만들기 신청" })).toHaveCount(0);
   const first = page.getByTestId("club-card").first();
   if (await first.count()) {
