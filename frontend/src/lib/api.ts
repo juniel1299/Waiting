@@ -59,6 +59,8 @@ export interface RosterEntry {
   reservedAt: string;
   /** 출석 표시 (시작한 회차에서 생성자가 표시, 없으면 null) */
   attendance: Attendance | null;
+  /** 이 참가자의 지금까지 결석 수 (모든 회차) */
+  absenceCount: number;
 }
 
 export type Attendance = "PRESENT" | "ABSENT";

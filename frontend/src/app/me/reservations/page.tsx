@@ -95,6 +95,8 @@ function MyReservations() {
   const cancelled = items
     ?.filter((r) => r.status === "CANCELLED")
     .sort((a, b) => (b.cancelledAt ?? b.createdAt).localeCompare(a.cancelledAt ?? a.createdAt) || b.id - a.id);
+  // 노쇼 확인: 회차 생성자가 결석으로 표시한 내 신청 수 (생성자의 명단에도 같은 수가 보인다)
+  const absences = items?.filter((r) => r.attendance === "ABSENT").length ?? 0;
   const [showCancelled, setShowCancelled] = useState(false);
   // 취소 신청이 많아도 화면이 끝없이 길어지지 않게 최근 것부터 나눠 보여 준다
   const [cancelledShown, setCancelledShown] = useState(CANCELLED_PAGE);
@@ -102,6 +104,9 @@ function MyReservations() {
   return (
     <>
       <h1>내 신청</h1>
+      {absences > 0 && (
+        <p className="meta">지금까지 결석 {absences}회 · 회차를 만든 사람의 명단에도 결석 횟수가 보여요.</p>
+      )}
       {verifying && !error && <p role="status">최신 상태 확인 중…</p>}
       {changes && <p role="status">{changes.text}</p>}
       {error && (

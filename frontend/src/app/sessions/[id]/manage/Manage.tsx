@@ -128,6 +128,7 @@ function RosterTable({ sessionId }: { sessionId: string }) {
                       <th scope="col">아이디</th>
                       <th scope="col">예약 시각</th>
                       {data.session.canManage && <th scope="col">출석</th>}
+                      <th scope="col">결석 누적</th>
                       <th scope="col">변경 이력</th>
                     </tr>
                   </thead>
@@ -155,6 +156,7 @@ function RosterTable({ sessionId }: { sessionId: string }) {
                               )}
                             </td>
                           )}
+                          <td>{e.absenceCount}회</td>
                           <td>
                             <button
                               type="button"

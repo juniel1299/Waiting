@@ -286,11 +286,28 @@ public class StudySessionService {
 		if (!canDelete(session, user)) {
 			throw new ApiException(ErrorCode.NOT_SESSION_OWNER);
 		}
-		return reservations.findWithAccountBySessionIdAndStatus(sessionId, ReservationStatus.CONFIRMED)
-			.stream()
-			.map(r -> new RosterEntry(r.getId(), r.getAccount().getId(), r.getAccount().getLoginId(),
-					r.getAccount().getDisplayName(), r.getCreatedAt(), r.getAttendance()))
-			.toList();
+		List<Reservation> confirmed = reservations.findWithAccountBySessionIdAndStatus(sessionId, ReservationStatus.CONFIRMED);
+		Map<Long, Long> absences = absencesOf(confirmed.stream().map(r -> r.getAccount().getId()).toList());
+		return confirmed.stream().map(r -> rosterEntry(r, absences.getOrDefault(r.getAccount().getId(), 0L))).toList();
+	}
+
+	/** 계정별 지금까지의 결석 수 (모든 회차, 노쇼 확인용). */
+	private Map<Long, Long> absencesOf(List<Long> accountIds) {
+		if (accountIds.isEmpty()) {
+			return Map.of();
+		}
+		Map<Long, Long> counts = new java.util.HashMap<>();
+		jdbc.query("select account_id, count(*) from reservation where attendance = 'ABSENT' and account_id in (:ids) group by account_id",
+				new org.springframework.jdbc.core.namedparam.MapSqlParameterSource("ids", accountIds),
+				(java.sql.ResultSet rs) -> {
+					counts.put(rs.getLong(1), rs.getLong(2));
+				});
+		return counts;
+	}
+
+	private static RosterEntry rosterEntry(Reservation r, long absenceCount) {
+		return new RosterEntry(r.getId(), r.getAccount().getId(), r.getAccount().getLoginId(), r.getAccount().getDisplayName(),
+				r.getCreatedAt(), r.getAttendance(), absenceCount);
 	}
 
 	/** 출석 표시: 관리 권한(생성자)만, 시작한 회차의 확정 신청만. */
@@ -309,8 +326,8 @@ public class StudySessionService {
 					&& found.getStatus() == ReservationStatus.CONFIRMED)
 			.orElseThrow(() -> new ApiException(ErrorCode.RESERVATION_NOT_FOUND));
 		r.markAttendance(value);
-		return new RosterEntry(r.getId(), r.getAccount().getId(), r.getAccount().getLoginId(),
-				r.getAccount().getDisplayName(), r.getCreatedAt(), r.getAttendance());
+		reservations.flush();
+		return rosterEntry(r, absencesOf(List.of(r.getAccount().getId())).getOrDefault(r.getAccount().getId(), 0L));
 	}
 
 	private SessionResponse toResponse(StudySession session, long confirmed, long waiting, Reservation mine,
