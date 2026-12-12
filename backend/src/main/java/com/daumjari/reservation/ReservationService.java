@@ -39,6 +39,8 @@ public class ReservationService {
 
 	private final ReservationHistoryRecorder history;
 
+	private final org.springframework.transaction.support.TransactionTemplate transaction;
+
 	private final Clock clock;
 
 	private final com.daumjari.club.ClubRoles clubRoles;
@@ -49,7 +51,9 @@ public class ReservationService {
 
 	public ReservationService(ReservationRepository reservations, StudySessionRepository sessions,
 			AccountRepository accounts, WaitlistPromoter promoter, UsageCounter usage, ReservationHistoryRecorder history,
-			Clock clock, com.daumjari.club.ClubRoles clubRoles) {
+			Clock clock, com.daumjari.club.ClubRoles clubRoles,
+			org.springframework.transaction.support.TransactionTemplate transaction) {
+		this.transaction = transaction;
 		this.clubRoles = clubRoles;
 		this.usage = usage;
 		this.history = history;
@@ -100,6 +104,51 @@ public class ReservationService {
 		usage.increment(Metric.WAITLIST_JOINED, session.isDemo());
 		history.record(saved.getId(), null, ReservationStatus.WAITING, HistoryReason.WAITLISTED, accountId, now);
 		return new ReserveResult(toResponse(saved), true);
+	}
+
+	/** 대기에서 확정된 신청의 참석 수락. 본인 확정 신청만 (기한이 없거나 이미 수락했으면 그대로 돌려준다). */
+	@Transactional
+	public ReservationResponse accept(Long reservationId, Long accountId) {
+		Reservation reservation = reservations.findByIdAndAccountIdForUpdate(reservationId, accountId)
+			.orElseThrow(() -> new ApiException(ErrorCode.RESERVATION_NOT_FOUND));
+		if (reservation.getStatus() != ReservationStatus.CONFIRMED) {
+			throw new ApiException(ErrorCode.RESERVATION_NOT_CONFIRMED);
+		}
+		reservation.accept();
+		return toResponse(reservation);
+	}
+
+	/**
+	 * 수락 기한이 지난 확정 신청을 취소하고 다음 대기자를 확정한다. 1분마다, 신청마다 따로 커밋한다.
+	 * 잠근 뒤 기한을 다시 확인하므로 같은 순간의 수락과 겹쳐도 수락이 이기면 취소하지 않는다.
+	 */
+	@org.springframework.scheduling.annotation.Scheduled(fixedDelayString = "PT1M", initialDelayString = "PT1M")
+	public int expireOverdueAcceptances() {
+		Instant now = Instant.now(clock);
+		int expired = 0;
+		for (Reservation overdue : reservations.findByStatusAndAcceptByLessThanEqual(ReservationStatus.CONFIRMED, now)) {
+			Long sessionId = overdue.getStudySession().getId();
+			Long accountId = overdue.getAccount().getId();
+			Boolean done = transaction.execute(tx -> expireOne(overdue.getId(), sessionId, accountId, now));
+			expired += Boolean.TRUE.equals(done) ? 1 : 0;
+		}
+		return expired;
+	}
+
+	private boolean expireOne(Long reservationId, Long sessionId, Long accountId, Instant now) {
+		// 잠금 순서: 회차 → 신청 (취소·예약과 같다)
+		StudySession session = sessions.findByIdForUpdate(sessionId).orElse(null);
+		Reservation reservation = reservations.findByIdAndAccountIdForUpdate(reservationId, accountId).orElse(null);
+		if (session == null || reservation == null || reservation.getStatus() != ReservationStatus.CONFIRMED
+				|| reservation.getAcceptBy() == null || reservation.getAcceptBy().isAfter(now)) {
+			return false;
+		}
+		usage.increment(Metric.RESERVATION_CANCELLED, session.isDemo());
+		history.record(reservationId, ReservationStatus.CONFIRMED, ReservationStatus.CANCELLED, HistoryReason.CANCELLED_ACCEPT_EXPIRED,
+				null, now);
+		reservation.cancel(now);
+		promoter.promoteNext(sessionId, HistoryReason.PROMOTED_AFTER_CANCEL, null, now);
+		return true;
 	}
 
 	@Transactional

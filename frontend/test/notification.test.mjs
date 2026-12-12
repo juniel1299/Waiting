@@ -8,6 +8,10 @@ const base = { id: 1, read: false, createdAt: "2026-11-23T00:00:00Z", actor: nul
 
 test("승격 알림은 회차 제목으로 확정을 알린다", () => {
   assert.equal(notificationText({ ...base, type: "PROMOTED", sessionTitle: "알고리즘" }), "대기하던 ‘알고리즘’ 회차가 확정됐어요.");
+  assert.equal(
+    notificationText({ ...base, type: "PROMOTED", sessionTitle: "알고리즘", acceptBy: "2026-11-23T05:00:00Z" }),
+    "대기하던 ‘알고리즘’ 회차가 확정됐어요. 11월 23일 오후 2:00까지 내 신청에서 참석을 수락해 주세요.",
+  );
 });
 
 test("전날 알림은 회차 제목으로 곧 시작함을 알린다", () => {

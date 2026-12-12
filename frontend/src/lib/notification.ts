@@ -19,7 +19,17 @@ export interface NotificationItem {
   feedbackTitle?: string | null;
   /** 개발자 오류 알림의 (가린) 오류 메시지 */
   errorMessage?: string | null;
+  /** 대기 확정 알림: 아직 수락하지 않았으면 수락 기한 */
+  acceptBy?: string | null;
 }
+
+const deadlineFormat = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  month: "long",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
 
 export interface NotificationPage {
   items: NotificationItem[];
@@ -41,7 +51,10 @@ export function notificationText(n: NotificationItem): string {
   if (n.type === "CLUB_SESSION") return `‘${n.clubName ?? "모임"}’ 모임에 새 회차가 열렸어요: ‘${n.sessionTitle ?? "회차"}’`;
   if (n.type === "SESSION_REMINDER") return `‘${n.sessionTitle ?? "회차"}’ 회차가 24시간 안에 시작해요.`;
   if (n.type === "PROMOTED") {
-    return `대기하던 ‘${n.sessionTitle ?? "회차"}’ 회차가 확정됐어요.`;
+    const confirmed = `대기하던 ‘${n.sessionTitle ?? "회차"}’ 회차가 확정됐어요.`;
+    return n.acceptBy
+      ? `${confirmed} ${deadlineFormat.format(new Date(n.acceptBy))}까지 내 신청에서 참석을 수락해 주세요.`
+      : confirmed;
   }
   const where = n.onComment ? "댓글" : "글";
   return `${n.actor?.label ?? "누군가"}님이 ‘${n.postTitle ?? "글"}’ ${where}에서 회원님을 언급했어요.`;

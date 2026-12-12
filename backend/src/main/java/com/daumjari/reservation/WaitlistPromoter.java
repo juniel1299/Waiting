@@ -17,6 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class WaitlistPromoter {
 
+	/** 대기에서 확정된 사람이 '참석할게요'를 누를 시간. 회차가 이보다 빨리 시작하면 기한 없이 확정한다. */
+	public static final java.time.Duration ACCEPT_WINDOW = java.time.Duration.ofHours(2);
+
 	private final ReservationRepository reservations;
 
 	private final UsageCounter usage;
@@ -43,6 +46,10 @@ public class WaitlistPromoter {
 				ReservationStatus.WAITING);
 		next.ifPresent(r -> {
 			r.promote();
+			// 체험 회차는 흐름을 짧게 두려고 기한을 두지 않는다
+			if (!r.getStudySession().isDemo() && r.getStudySession().getStartsAt().isAfter(now.plus(ACCEPT_WINDOW))) {
+				r.requireAcceptance(now.plus(ACCEPT_WINDOW));
+			}
 			history.record(r.getId(), ReservationStatus.WAITING, ReservationStatus.CONFIRMED, reason, actorAccountId, now);
 			usage.increment(Metric.RESERVATION_PROMOTED, r.getStudySession().isDemo());
 			// 승격 알림도 같은 트랜잭션: 취소·정원 변경이 롤백되면 알림도 남지 않는다

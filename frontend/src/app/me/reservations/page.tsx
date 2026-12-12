@@ -97,6 +97,17 @@ function MyReservations() {
     .sort((a, b) => (b.cancelledAt ?? b.createdAt).localeCompare(a.cancelledAt ?? a.createdAt) || b.id - a.id);
   // 노쇼 확인: 회차 생성자가 결석으로 표시한 내 신청 수 (생성자의 명단에도 같은 수가 보인다)
   const absences = items?.filter((r) => r.attendance === "ABSENT").length ?? 0;
+  const [acceptNotice, setAcceptNotice] = useState<{ kind: "status" | "alert"; text: string } | null>(null);
+
+  async function accept(r: Reservation) {
+    try {
+      await api(`/api/reservations/${r.id}/accept`, { method: "POST" });
+      setAcceptNotice({ kind: "status", text: "참석을 수락했어요." });
+    } catch (e) {
+      setAcceptNotice({ kind: "alert", text: errorMessage(e) });
+    }
+    await load().catch(() => setConnectionLost(true));
+  }
   const [showCancelled, setShowCancelled] = useState(false);
   // 취소 신청이 많아도 화면이 끝없이 길어지지 않게 최근 것부터 나눠 보여 준다
   const [cancelledShown, setCancelledShown] = useState(CANCELLED_PAGE);
@@ -109,6 +120,7 @@ function MyReservations() {
       )}
       {verifying && !error && <p role="status">최신 상태 확인 중…</p>}
       {changes && <p role="status">{changes.text}</p>}
+      {acceptNotice && <p role={acceptNotice.kind}>{acceptNotice.text}</p>}
       {error && (
         <p role="alert">
           {error}{" "}
@@ -152,7 +164,17 @@ function MyReservations() {
                   </>
                 )}
               </span>
+              {r.acceptBy && r.status === "CONFIRMED" && (
+                <p className="meta">
+                  {formatSeoul(r.acceptBy)}까지 참석을 수락해 주세요. 지나면 다음 대기자에게 자리가 넘어가요.
+                </p>
+              )}
               <div className="card-actions">
+                {r.acceptBy && r.status === "CONFIRMED" && !verifying && !error && (
+                  <button type="button" aria-label={`${r.sessionTitle} 참석할게요`} onClick={() => void accept(r)}>
+                    참석할게요
+                  </button>
+                )}
                 <HistoryToggle path={`/api/reservations/${r.id}/history`} label={r.sessionTitle} />
                 {r.status === "CONFIRMED" && !verifying && !error && (
                   // 서버가 text/calendar 로 내려주어 iPhone 에서는 바로 '캘린더에 추가' 화면이 열린다

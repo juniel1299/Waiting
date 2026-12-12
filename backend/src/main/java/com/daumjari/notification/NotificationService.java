@@ -33,7 +33,8 @@ public class NotificationService {
 	static final int LIMIT = 50;
 
 	public record NotificationView(Long id, String type, boolean read, Instant createdAt, Author actor,
-			String sessionTitle, String postTitle, boolean onComment, String clubName, String feedbackTitle, String errorMessage) {
+			String sessionTitle, String postTitle, boolean onComment, String clubName, String feedbackTitle, String errorMessage,
+			Instant acceptBy) {
 	}
 
 	public record NotificationPage(List<NotificationView> items, long unreadCount) {
@@ -69,7 +70,7 @@ public class NotificationService {
 		List<NotificationView> items = jdbc.query("""
 				select n.id, n.type, n.read_at, n.created_at, n.comment_id, s.title as session_title, p.title as post_title,
 				       cl.name as club_name, fb.title as feedback_title, eg.message as error_message,
-				       case when act.id is null then null else %s end as actor_label
+				       case when act.id is null then null else %s end as actor_label, pr.accept_by
 				from notification n
 				left join study_session s on s.id = n.session_id
 				left join board_post p on p.id = n.post_id
@@ -77,6 +78,9 @@ public class NotificationService {
 				left join feedback fb on fb.id = n.feedback_id
 				left join error_group eg on eg.id = n.error_group_id
 				left join account act on act.id = n.actor_account_id
+				-- 대기 확정 알림: 아직 수락하지 않은 확정 신청이면 수락 기한
+				left join reservation pr on n.type = 'PROMOTED' and pr.study_session_id = n.session_id
+				          and pr.account_id = n.recipient_account_id and pr.status = 'CONFIRMED' and pr.accept_by is not null
 				where n.recipient_account_id = :me
 				order by n.created_at desc, n.id desc
 				limit :limit
@@ -173,7 +177,8 @@ public class NotificationService {
 		return new NotificationView(rs.getLong("id"), rs.getString("type"), rs.getTimestamp("read_at") != null,
 				rs.getTimestamp("created_at").toInstant(), actor == null ? null : new Author(actor),
 				rs.getString("session_title"), rs.getString("post_title"), onComment, rs.getString("club_name"),
-				rs.getString("feedback_title"), rs.getString("error_message"));
+				rs.getString("feedback_title"), rs.getString("error_message"),
+				rs.getTimestamp("accept_by") == null ? null : rs.getTimestamp("accept_by").toInstant());
 	}
 
 }
