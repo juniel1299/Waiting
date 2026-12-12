@@ -16,6 +16,7 @@ import {
 } from "@/lib/api";
 import { DemoStartButton } from "@/components/DemoStartButton";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { SessionReviews } from "@/components/SessionReviews";
 import { useVisiblePolling } from "@/lib/useVisiblePolling";
 import { lastListHref } from "@/lib/sessionSearch";
 import { describeChange, HIGHLIGHT_MS } from "@/lib/reservationChange";
@@ -295,6 +296,7 @@ function Detail({ sessionId, demoVisitor, operator }: { sessionId: string; demoV
       )}
       {notice && <p role={notice.kind}>{notice.text}</p>}
       {connectionLost && <p className="meta">연결이 끊겼어요. 다시 연결되면 바로 최신 상태로 바꿀게요.</p>}
+      {!session.demo && <SessionReviews sessionId={session.id} />}
     </>
   );
 }

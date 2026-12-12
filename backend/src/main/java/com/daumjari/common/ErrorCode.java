@@ -17,6 +17,8 @@ public enum ErrorCode {
 	SESSION_FULL(HttpStatus.CONFLICT, "정원이 마감되었습니다."),
 	SESSION_STARTED(HttpStatus.CONFLICT, "이미 시작된 회차는 예약하거나 취소할 수 없습니다."),
 	ATTENDANCE_BEFORE_START(HttpStatus.CONFLICT, "출석은 회차가 시작된 뒤에 표시할 수 있어요."),
+	REVIEW_NOT_ALLOWED(HttpStatus.FORBIDDEN, "후기는 회차에 출석한 참가자만 회차가 시작된 뒤에 남길 수 있어요."),
+	REVIEW_EXISTS(HttpStatus.CONFLICT, "이 회차에는 이미 후기를 남겼어요."),
 	SEATS_AVAILABLE(HttpStatus.CONFLICT, "빈자리가 있는 회차는 대기 대신 바로 예약할 수 있습니다."),
 	PROXY_REQUIRED(HttpStatus.FORBIDDEN, "프런트 프록시를 거친 요청만 받습니다."),
 	DEMO_NOT_FOUND(HttpStatus.NOT_FOUND, "진행 중인 데모 체험이 없습니다."),
