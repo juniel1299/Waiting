@@ -41,6 +41,8 @@ export function eventLabel(event: HistoryEvent, view: "self" | "manager" = "self
       return "회원 탈퇴로 취소";
     case "PROMOTED_AFTER_WITHDRAWAL":
       return "탈퇴로 생긴 자리 배정으로 예약 확정";
+    case "CANCELLED_ACCEPT_EXPIRED":
+      return "수락 기한이 지나 취소";
     default:
       return `${event.from ? STATUS_WORD[event.from] : "신청"} → ${STATUS_WORD[event.to]}`;
   }

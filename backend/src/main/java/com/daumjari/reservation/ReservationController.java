@@ -53,6 +53,11 @@ public class ReservationController {
 			.body(result.reservation());
 	}
 
+	@PostMapping("/api/reservations/{reservationId}/accept")
+	public ReservationResponse accept(@PathVariable Long reservationId, @AuthenticationPrincipal SessionUser user) {
+		return service.accept(reservationId, user.id());
+	}
+
 	@PostMapping("/api/reservations/{reservationId}/cancel")
 	public ReservationResponse cancel(@PathVariable Long reservationId, @AuthenticationPrincipal SessionUser user) {
 		return service.cancel(reservationId, user.id());

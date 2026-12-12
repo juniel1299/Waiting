@@ -47,6 +47,8 @@ export interface Reservation {
   waitingPosition: number | null;
   /** 시작한 회차에서 생성자가 표시한 출석 (없으면 null) */
   attendance?: Attendance | null;
+  /** 대기에서 확정된 뒤 이 시각까지 참석을 수락해야 한다 (null 이면 기한 없음·이미 수락) */
+  acceptBy?: string | null;
   createdAt: string;
   cancelledAt: string | null;
 }

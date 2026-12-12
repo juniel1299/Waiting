@@ -1,9 +1,11 @@
 package com.daumjari.reservation;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -68,6 +70,10 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select r from Reservation r join fetch r.studySession where r.id = :id and r.account.id = :accountId")
 	Optional<Reservation> findByIdAndAccountIdForUpdate(@Param("id") Long id, @Param("accountId") Long accountId);
+
+	/** 수락 기한이 지난 신청 (기한 정리 예약 작업). */
+	@EntityGraph(attributePaths = { "studySession", "account" })
+	List<Reservation> findByStatusAndAcceptByLessThanEqual(ReservationStatus status, Instant deadline);
 
 	@Query("""
 			select r from Reservation r join fetch r.studySession

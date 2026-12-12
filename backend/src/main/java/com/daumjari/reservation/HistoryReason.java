@@ -18,5 +18,7 @@ public enum HistoryReason {
 	/** 회원 탈퇴(본인·운영자 강제탈퇴) 정리로 취소. */
 	CANCELLED_BY_WITHDRAWAL,
 	/** 탈퇴로 생긴 자리에 대기 순서대로 확정. */
-	PROMOTED_AFTER_WITHDRAWAL
+	PROMOTED_AFTER_WITHDRAWAL,
+	/** 대기에서 확정된 뒤 수락 기한까지 '참석할게요'를 누르지 않아 취소. */
+	CANCELLED_ACCEPT_EXPIRED
 }

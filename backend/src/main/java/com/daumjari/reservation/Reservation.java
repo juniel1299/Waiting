@@ -47,6 +47,10 @@ public class Reservation {
 	@Column(length = 10)
 	private Attendance attendance;
 
+	/** 대기에서 확정된 뒤 수락해야 하는 시각 (null 이면 기한 없음·이미 수락). */
+	@Column(name = "accept_by")
+	private Instant acceptBy;
+
 	protected Reservation() {
 	}
 
@@ -63,6 +67,23 @@ public class Reservation {
 		Reservation reservation = confirm(studySession, account, now);
 		reservation.status = ReservationStatus.WAITING;
 		return reservation;
+	}
+
+	public Instant getAcceptBy() {
+		return acceptBy;
+	}
+
+	/** 승격 직후: 이 시각까지 수락해야 한다. */
+	public void requireAcceptance(Instant deadline) {
+		acceptBy = deadline;
+	}
+
+	/** 참석 수락 (기한을 지운다). 확정 신청만, 여러 번 눌러도 같다. */
+	public void accept() {
+		if (status != ReservationStatus.CONFIRMED) {
+			throw new IllegalStateException("only CONFIRMED can accept: " + status);
+		}
+		acceptBy = null;
 	}
 
 	public Attendance getAttendance() {
@@ -92,6 +113,7 @@ public class Reservation {
 		}
 		status = ReservationStatus.CANCELLED;
 		cancelledAt = now;
+		acceptBy = null;
 	}
 
 	public boolean isActive() {
