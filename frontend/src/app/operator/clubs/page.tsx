@@ -7,6 +7,9 @@ import { OperatorHead } from "@/components/OperatorTabs";
 import { api, ApiError, errorMessage, formatSeoul } from "@/lib/api";
 import { modeLabel, type Club, type ClubPage } from "@/lib/club";
 
+/** 서버의 한 쪽 최대 크기 */
+const PAGE_SIZE = 50;
+
 export default function OperatorClubsPage() {
   return (
     <AuthGate>
@@ -18,18 +21,28 @@ export default function OperatorClubsPage() {
 /** 승인 대기 신청: 화면에서 본 version 으로 승인·반려(사유 필수). 그 사이 신청자가 고쳤으면 409 안내 뒤 새로 읽는다. */
 function PendingClubs() {
   const [page, setPage] = useState<ClubPage | null>(null);
+  // 불러온 쪽 수: '더 보기'마다 하나씩 늘리고, 승인·반려 뒤에도 같은 만큼 다시 읽는다 (서버 한 쪽 최대 50개)
+  const [pages, setPages] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
 
   const load = useCallback(
     () =>
-      api<ClubPage>("/api/operator/clubs?status=PENDING&size=50")
-        .then((res) => {
-          setPage(res.data);
+      Promise.all(
+        Array.from({ length: pages }, (_, i) => api<ClubPage>(`/api/operator/clubs?status=PENDING&size=${PAGE_SIZE}&page=${i + 1}`)),
+      )
+        .then((results) => {
+          const last = results[results.length - 1].data;
+          // 쪽을 나눠 읽는 사이 신청이 바뀌면 같은 신청이 두 쪽에 걸칠 수 있어 id 로 한 번만 남긴다
+          const seen = new Set<number>();
+          const items = results.flatMap((r) => r.data.items).filter((c) => !seen.has(c.id) && seen.add(c.id));
+          setPage({ ...last, items });
           setError(null);
         })
-        .catch((e: unknown) => setError(errorMessage(e))),
-    [],
+        .catch((e: unknown) => setError(errorMessage(e)))
+        .finally(() => setLoadingMore(false)),
+    [pages],
   );
   useEffect(() => {
     load();
@@ -74,6 +87,21 @@ function PendingClubs() {
             <PendingCard key={`${c.id}-${c.version}`} club={c} onDecide={decide} />
           ))}
         </ul>
+      )}
+      {page && page.items.length < page.totalElements && (
+        <p>
+          <button
+            type="button"
+            className="secondary"
+            disabled={loadingMore}
+            onClick={() => {
+              setLoadingMore(true);
+              setPages((n) => n + 1);
+            }}
+          >
+            {loadingMore ? "불러오는 중…" : `더 보기 (${page.items.length} / ${page.totalElements})`}
+          </button>
+        </p>
       )}
     </>
   );

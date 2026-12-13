@@ -46,7 +46,7 @@ test("모임을 신청하고 반려 사유를 보고 고쳐 재신청한 뒤 운
   const opPage = await opContext.newPage();
   await loginInBrowser(opPage, "operator");
   await opPage.goto("/operator/clubs");
-  const pending = opPage.getByTestId("pending-club").filter({ hasText: name });
+  const pending = await findPending(opPage, name);
   await expect(pending).toContainText("강남역 2번 출구 스터디카페");
   await pending.getByRole("button", { name: "승인" }).click();
   await expect(opPage.getByRole("status").filter({ hasText: "승인했어요" })).toBeVisible();
@@ -88,7 +88,7 @@ test("운영자가 본 뒤 신청자가 고치면 승인은 다시 확인하라�
 
   await loginInBrowser(page, "operator");
   await page.goto("/operator/clubs");
-  const pending = page.getByTestId("pending-club").filter({ hasText: name });
+  const pending = await findPending(page, name);
   await expect(pending).toBeVisible();
   await bob.patch(`/api/clubs/${created.id}`, { name, intro: "고친 소개", place: "온라인", mode: "ONLINE" });
   await bob.dispose();
@@ -116,3 +116,16 @@ test("데모 방문자는 승인된 모임 소개만 보고 가입·신청 버�
     await expect(page.getByRole("button", { name: "가입하기" })).toHaveCount(0);
   }
 });
+
+/** 승인 대기가 많으면(먼저 낸 순 50개씩) '더 보기'를 눌러 가며 그 신청을 찾는다. */
+async function findPending(page: Page, name: string) {
+  const card = page.getByTestId("pending-club").filter({ hasText: name });
+  const more = page.getByRole("button", { name: /더 보기/ });
+  await expect(page.getByTestId("pending-club").first()).toBeVisible();
+  while ((await card.count()) === 0 && (await more.count()) > 0) {
+    await more.click();
+    // 다음 쪽을 다 읽으면 버튼 글자가 '불러오는 중…'에서 돌아오거나(남은 것 있음) 버튼이 사라진다
+    await expect(page.getByRole("button", { name: "불러오는 중…" })).toHaveCount(0);
+  }
+  return card;
+}
