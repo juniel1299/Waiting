@@ -1,6 +1,6 @@
 plugins {
 	java
-	id("org.springframework.boot") version "4.1.2"
+	id("org.springframework.boot") version "4.2.0"
 	id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -31,7 +31,7 @@ dependencies {
 	implementation("org.springframework.session:spring-session-jdbc")
 	implementation("org.flywaydb:flyway-database-postgresql")
 	// 사진첩: JDK ImageIO 에 없는 WebP 읽기만 더한다(쓰기는 모두 JPEG). 근거·크기는 docs/plans/platform-plan.md 7단계
-	implementation("com.twelvemonkeys.imageio:imageio-webp:3.12.0")
+	implementation("com.twelvemonkeys.imageio:imageio-webp:3.15.3")
 	runtimeOnly("org.postgresql:postgresql")
 	testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-security-test")
